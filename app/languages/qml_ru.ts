@@ -350,6 +350,10 @@
         <source>Enter the new name for this PC:</source>
         <translation>Введите новое имя для этого ПК:</translation>
     </message>
+    <message>
+        <source>Choose a cloud PC</source>
+        <translation>Выбрать облачный ПК</translation>
+    </message>
 </context>
 <context>
     <name>PendingPairingTask</name>
@@ -1245,6 +1249,18 @@
 <context>
     <name>main</name>
     <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>О приложении</translation>
+    </message>
+    <message>
+        <source>Open FogHub games</source>
+        <translation>Открыть каталог игр FogHub</translation>
+    </message>
+    <message>
         <location filename="../gui/main.qml" line="444"/>
         <source>Settings</source>
         <translation>Настройки</translation>
@@ -1323,6 +1339,2336 @@
         <location filename="../gui/main.qml" line="517"/>
         <source>Enter the IP address of your host PC:</source>
         <translation>Введите IP-адрес вашего хост-ПК:</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubComputers</name>
+    <message>
+        <source>Computers</source>
+        <translation>Компьютеры</translation>
+    </message>
+    <message>
+        <source>Computers for</source>
+        <translation>Компьютеры для игры</translation>
+    </message>
+    <message>
+        <source>Search PCs by name</source>
+        <translation>Найти ПК по названию</translation>
+    </message>
+    <message>
+        <source>Computers · %1</source>
+        <translation>Компьютеры · %1</translation>
+    </message>
+    <message>
+        <source>No matching computers.</source>
+        <translation>Подходящих компьютеров нет.</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 мс</translation>
+    </message>
+    <message>
+        <source>Region %1</source>
+        <translation>Регион %1</translation>
+    </message>
+    <message>
+        <source>All regions</source>
+        <translation>Все регионы</translation>
+    </message>
+    <message>
+        <source>Region: %1</source>
+        <translation>Регион: %1</translation>
+    </message>
+    <message>
+        <source>Filters (%1)</source>
+        <translation>Фильтры (%1)</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Фильтры</translation>
+    </message>
+    <message>
+        <source>Game details</source>
+        <translation>Карточка игры</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Избранные</translation>
+    </message>
+    <message>
+        <source>Sign in to see your favorite computers.</source>
+        <translation>Войдите, чтобы увидеть избранные компьютеры.</translation>
+    </message>
+    <message>
+        <source>Sign in to FogHub</source>
+        <translation>Войти в FogHub</translation>
+    </message>
+    <message>
+        <source>No favorite computers.</source>
+        <translation>В избранном пока нет компьютеров.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubGame</name>
+    <message>
+        <source>Game details</source>
+        <translation>Карточка игры</translation>
+    </message>
+    <message>
+        <source>Available PCs · %1</source>
+        <translation>Доступные ПК · %1</translation>
+    </message>
+    <message>
+        <source>Find computers</source>
+        <translation>Найти компьютеры</translation>
+    </message>
+    <message>
+        <source>Couldn’t refresh game details. Use Refresh to try again.</source>
+        <translation>Не удалось обновить карточку игры. Нажмите «Обновить», чтобы попробовать снова.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubGames</name>
+    <message>
+        <source>FogHub</source>
+        <translation>FogHub</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Popular</source>
+        <translation>Популярные</translation>
+    </message>
+    <message>
+        <source>New releases</source>
+        <translation>Новинки</translation>
+    </message>
+    <message>
+        <source>Action</source>
+        <translation>Экшен</translation>
+    </message>
+    <message>
+        <source>RPG</source>
+        <translation>Ролевые</translation>
+    </message>
+    <message>
+        <source>Strategy</source>
+        <translation>Стратегии</translation>
+    </message>
+    <message>
+        <source>Racing</source>
+        <translation>Гонки</translation>
+    </message>
+    <message>
+        <source>Adventure</source>
+        <translation>Приключения</translation>
+    </message>
+    <message>
+        <source>Casual</source>
+        <translation>Казуальные</translation>
+    </message>
+    <message>
+        <source>Free to play</source>
+        <translation>Бесплатные</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>Многопользовательские</translation>
+    </message>
+    <message>
+        <source>Two-player</source>
+        <translation>Для двоих</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Игры</translation>
+    </message>
+    <message>
+        <source>Search games</source>
+        <translation>Найти игру</translation>
+    </message>
+    <message>
+        <source>Enter at least 3 characters to search all games.</source>
+        <translation>Для поиска по всем играм введите хотя бы три символа.</translation>
+    </message>
+    <message>
+        <source>No games found.</source>
+        <translation>Игры не найдены.</translation>
+    </message>
+    <message>
+        <source>PCs · %1</source>
+        <translation>ПК · %1</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Couldn’t refresh games.</source>
+        <translation>Не удалось обновить список игр.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubLibrary</name>
+    <message>
+        <source>PC library</source>
+        <translation>Библиотека ПК</translation>
+    </message>
+    <message>
+        <source>Games on this PC</source>
+        <translation>Игры на этом ПК</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Find a game on this PC</source>
+        <translation>Найти игру на этом ПК</translation>
+    </message>
+    <message>
+        <source>No games found.</source>
+        <translation>Игры не найдены.</translation>
+    </message>
+    <message>
+        <source>This PC has no listed games.</source>
+        <translation>В библиотеке этого ПК пока нет игр.</translation>
+    </message>
+    <message>
+        <source>Rental terms</source>
+        <translation>Условия аренды</translation>
+    </message>
+    <message>
+        <source>Schedule</source>
+        <translation>Расписание</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
+    </message>
+    <message>
+        <source>Couldn’t refresh this PC’s library. Use Refresh to try again.</source>
+        <translation>Не удалось обновить библиотеку ПК. Нажмите «Обновить», чтобы попробовать снова.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubPage</name>
+    <message>
+        <source>FogHub denied access to this data.</source>
+        <translation>FogHub отказал в доступе к этим данным.</translation>
+    </message>
+    <message>
+        <source>Online</source>
+        <translation>В сети</translation>
+    </message>
+    <message>
+        <source>Busy</source>
+        <translation>Занят</translation>
+    </message>
+    <message>
+        <source>%1 ₽/h</source>
+        <translation>%1 ₽/ч</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubSearch</name>
+    <message>
+        <source>Clear search</source>
+        <translation>Очистить поиск</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubState</name>
+    <message>
+        <source>Loading</source>
+        <translation>Загрузка</translation>
+    </message>
+    <message>
+        <source>Couldn’t load the catalog.</source>
+        <translation>Не удалось загрузить каталог.</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Load more</source>
+        <translation>Показать ещё</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubFilterNumber</name>
+    <message>
+        <source>Any</source>
+        <translation>Без ограничений</translation>
+    </message>
+    <message>
+        <source>Suggested values · %1</source>
+        <translation>Готовые значения · %1</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubPcFilters</name>
+    <message>
+        <source>All regions</source>
+        <translation>Все регионы</translation>
+    </message>
+    <message>
+        <source>Region %1</source>
+        <translation>Регион %1</translation>
+    </message>
+    <message>
+        <source>Enter a whole number from 0 to 2147483647.</source>
+        <translation>Введите целое число от 0 до 2147483647.</translation>
+    </message>
+    <message>
+        <source>Enter a valid nonnegative price in rubles and kopeks.</source>
+        <translation>Введите цену в рублях и копейках, от нуля и выше.</translation>
+    </message>
+    <message>
+        <source>Enter a rating from 0 to 5.</source>
+        <translation>Введите рейтинг от 0 до 5.</translation>
+    </message>
+    <message>
+        <source>Computer filters</source>
+        <translation>Фильтры компьютеров</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Region · %1</source>
+        <translation>Регион · %1</translation>
+    </message>
+    <message>
+        <source>Maximum FogHub ping, ms</source>
+        <translation>Максимальный пинг FogHub, мс</translation>
+    </message>
+    <message>
+        <source>Maximum hourly price, ₽</source>
+        <translation>Максимальная цена за час, ₽</translation>
+    </message>
+    <message>
+        <source>Minimum PC rating</source>
+        <translation>Минимальный рейтинг ПК</translation>
+    </message>
+    <message>
+        <source>Sort by</source>
+        <translation>Сортировка</translation>
+    </message>
+    <message>
+        <source>FogHub order</source>
+        <translation>Порядок FogHub</translation>
+    </message>
+    <message>
+        <source>Lowest ping first</source>
+        <translation>Сначала с низким пингом</translation>
+    </message>
+    <message>
+        <source>Lowest price first</source>
+        <translation>Сначала дешевле</translation>
+    </message>
+    <message>
+        <source>Highest rating first</source>
+        <translation>Сначала с высоким рейтингом</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Region</source>
+        <translation>Регион</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubTabs</name>
+    <message>
+        <source>Profile</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>Games</source>
+        <translation>Игры</translation>
+    </message>
+    <message>
+        <source>Computers</source>
+        <translation>Компьютеры</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubProfile</name>
+    <message>
+        <source>Profile</source>
+        <translation>Профиль</translation>
+    </message>
+    <message>
+        <source>Sign in to FogHub</source>
+        <translation>Вход в FogHub</translation>
+    </message>
+    <message>
+        <source>Confirm sign-in</source>
+        <translation>Подтверждение входа</translation>
+    </message>
+    <message>
+        <source>FogHub account</source>
+        <translation>Аккаунт FogHub</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Логин</translation>
+    </message>
+    <message>
+        <source>Enter your username.</source>
+        <translation>Введите логин.</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Пароль</translation>
+    </message>
+    <message>
+        <source>Enter your password.</source>
+        <translation>Введите пароль.</translation>
+    </message>
+    <message>
+        <source>Incorrect username or password.</source>
+        <translation>Неверный логин или пароль.</translation>
+    </message>
+    <message>
+        <source>Enter the code from Telegram or VK.</source>
+        <translation>Введите код из Telegram или ВКонтакте.</translation>
+    </message>
+    <message>
+        <source>Confirmation code</source>
+        <translation>Код подтверждения</translation>
+    </message>
+    <message>
+        <source>Enter the confirmation code.</source>
+        <translation>Введите код подтверждения.</translation>
+    </message>
+    <message>
+        <source>Incorrect confirmation code.</source>
+        <translation>Неверный код подтверждения.</translation>
+    </message>
+    <message>
+        <source>Balance</source>
+        <translation>Баланс</translation>
+    </message>
+    <message>
+        <source>%1 ₽</source>
+        <translation>%1 ₽</translation>
+    </message>
+    <message>
+        <source>Restoring sign-in…</source>
+        <translation>Загружаем профиль…</translation>
+    </message>
+    <message>
+        <source>Confirming…</source>
+        <translation>Проверяем код…</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>Подтвердить</translation>
+    </message>
+    <message>
+        <source>Signing in…</source>
+        <translation>Выполняется вход…</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+    <message>
+        <source>Return to sign in</source>
+        <translation>Вернуться ко входу</translation>
+    </message>
+    <message>
+        <source>Sign out on this device</source>
+        <translation>Выйти на этом устройстве</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Refreshing profile…</source>
+        <translation>Обновляем профиль…</translation>
+    </message>
+    <message>
+        <source>Refresh profile</source>
+        <translation>Обновить профиль</translation>
+    </message>
+    <message>
+        <source>The code has expired. Sign in again to get a new one.</source>
+        <translation>Срок действия кода истёк. Войдите ещё раз, чтобы получить новый код.</translation>
+    </message>
+    <message>
+        <source>Too many attempts. Try again later.</source>
+        <translation>Слишком много попыток. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response. Try again later.</source>
+        <translation>Не удалось прочитать ответ FogHub. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Your saved sign-in is unavailable. Sign in again.</source>
+        <translation>Сессия истекла. Войдите ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Session history</source>
+        <translation>История сессий</translation>
+    </message>
+    <message>
+        <source>Edit profile</source>
+        <translation>Редактировать профиль</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Уведомления</translation>
+    </message>
+    <message>
+        <source>Create an account</source>
+        <translation>Создать аккаунт</translation>
+    </message>
+    <message>
+        <source>Recover password</source>
+        <translation>Восстановить пароль</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubHistoryChoice</name>
+    <message>
+        <source>Any</source>
+        <translation>Все</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubHistory</name>
+    <message>
+        <source>Session history</source>
+        <translation>История сессий</translation>
+    </message>
+    <message>
+        <source>Sessions · %1</source>
+        <translation>Сессии · %1</translation>
+    </message>
+    <message>
+        <source>Sessions</source>
+        <translation>Сессии</translation>
+    </message>
+    <message>
+        <source>Filters applied</source>
+        <translation>Фильтры применены</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Фильтры</translation>
+    </message>
+    <message>
+        <source>Loading sessions</source>
+        <translation>Загрузка сессий</translation>
+    </message>
+    <message>
+        <source>No sessions match these filters.</source>
+        <translation>Нет сессий с такими условиями.</translation>
+    </message>
+    <message>
+        <source>Your FogHub sessions will appear here.</source>
+        <translation>Здесь появятся ваши сессии FogHub.</translation>
+    </message>
+    <message>
+        <source>Back to profile</source>
+        <translation>Вернуться в профиль</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Reset filters</source>
+        <translation>Сбросить фильтры</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Page %1 of %2</source>
+        <translation>Страница %1 из %2</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Далее</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubHistoryDate</name>
+    <message>
+        <source>YYYY-MM-DD</source>
+        <translation>ГГГГ-ММ-ДД</translation>
+    </message>
+    <message>
+        <source>Calendar</source>
+        <translation>Календарь</translation>
+    </message>
+    <message>
+        <source>Previous month</source>
+        <translation>Предыдущий месяц</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>Следующий месяц</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubHistoryFilters</name>
+    <message>
+        <source>Enter a valid date in YYYY-MM-DD format.</source>
+        <translation>Введите дату в формате ГГГГ-ММ-ДД.</translation>
+    </message>
+    <message>
+        <source>The end date must be on or after the start date.</source>
+        <translation>Дата окончания должна совпадать с датой начала или быть позже.</translation>
+    </message>
+    <message>
+        <source>Could not load computer and game names. Check your connection.</source>
+        <translation>Не удалось загрузить названия ПК и игр. Проверьте подключение.</translation>
+    </message>
+    <message>
+        <source>Your session has expired. Sign in again to load names.</source>
+        <translation>Войдите ещё раз, чтобы загрузить названия ПК и игр.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response while loading names.</source>
+        <translation>Не удалось прочитать список ПК и игр из ответа FogHub.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try loading names again later.</source>
+        <translation>FogHub недоступен. Попробуйте загрузить названия позже.</translation>
+    </message>
+    <message>
+        <source>Session filters</source>
+        <translation>Фильтры сессий</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Активна</translation>
+    </message>
+    <message>
+        <source>Completed</source>
+        <translation>Завершена</translation>
+    </message>
+    <message>
+        <source>Start date</source>
+        <translation>Дата начала</translation>
+    </message>
+    <message>
+        <source>End date</source>
+        <translation>Дата окончания</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
+    </message>
+    <message>
+        <source>Game</source>
+        <translation>Игра</translation>
+    </message>
+    <message>
+        <source>Game #%1</source>
+        <translation>Игра №%1</translation>
+    </message>
+    <message>
+        <source>Loading computer and game names…</source>
+        <translation>Загружаем названия ПК и игр…</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubHistoryPage</name>
+    <message>
+        <source>PC %1</source>
+        <translation>ПК %1</translation>
+    </message>
+    <message>
+        <source>Game %1</source>
+        <translation>Игра %1</translation>
+    </message>
+    <message>
+        <source>Active</source>
+        <translation>Активна</translation>
+    </message>
+    <message>
+        <source>Completed</source>
+        <translation>Завершена</translation>
+    </message>
+    <message>
+        <source>Unknown</source>
+        <translation>Неизвестно</translation>
+    </message>
+    <message>
+        <source>%1 ₽</source>
+        <translation>%1 ₽</translation>
+    </message>
+    <message>
+        <source>Unknown date</source>
+        <translation>Дата неизвестна</translation>
+    </message>
+    <message>
+        <source>Your sign-in has expired. Sign in again to view your sessions.</source>
+        <translation>Сессия входа истекла. Войдите ещё раз, чтобы посмотреть историю.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>This session is no longer available.</source>
+        <translation>Эта сессия больше недоступна.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response. Try again later.</source>
+        <translation>FogHub вернул неожиданный ответ. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubSessionDetail</name>
+    <message>
+        <source>Session</source>
+        <translation>Сессия</translation>
+    </message>
+    <message>
+        <source>Started</source>
+        <translation>Начало</translation>
+    </message>
+    <message>
+        <source>Ended</source>
+        <translation>Окончание</translation>
+    </message>
+    <message>
+        <source>Session cost</source>
+        <translation>Стоимость</translation>
+    </message>
+    <message>
+        <source>Sessions on this PC</source>
+        <translation>Сессии на этом ПК</translation>
+    </message>
+    <message>
+        <source>Sessions with this game</source>
+        <translation>Сессии с этой игрой</translation>
+    </message>
+    <message>
+        <source>Loading session</source>
+        <translation>Загрузка сессии</translation>
+    </message>
+    <message>
+        <source>Back to profile</source>
+        <translation>Вернуться в профиль</translation>
+    </message>
+    <message>
+        <source>Back to history</source>
+        <translation>Вернуться к истории</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Return to rental</source>
+        <translation>Вернуться к аренде</translation>
+    </message>
+    <message>
+        <source>End rental</source>
+        <translation>Завершить аренду</translation>
+    </message>
+    <message>
+        <source>Edit review</source>
+        <translation>Изменить отзыв</translation>
+    </message>
+    <message>
+        <source>Rate PC</source>
+        <translation>Оценить ПК</translation>
+    </message>
+    <message>
+        <source>Rent again</source>
+        <translation>Арендовать снова</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBalance</name>
+    <message>
+        <source>Balance</source>
+        <translation>Баланс</translation>
+    </message>
+    <message>
+        <source>%1 ₽</source>
+        <translation>%1 ₽</translation>
+    </message>
+    <message>
+        <source>Type %1</source>
+        <translation>Тип %1</translation>
+    </message>
+    <message>
+        <source>Your sign-in has expired. Sign in again to view your balance.</source>
+        <translation>Сессия входа истекла. Войдите ещё раз, чтобы посмотреть баланс.</translation>
+    </message>
+    <message>
+        <source>Back to profile</source>
+        <translation>Вернуться в профиль</translation>
+    </message>
+    <message>
+        <source>Available balance</source>
+        <translation>На счёте</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Top up balance</source>
+        <translation>Пополнить баланс</translation>
+    </message>
+    <message>
+        <source>Refresh balance</source>
+        <translation>Обновить баланс</translation>
+    </message>
+    <message>
+        <source>Transactions</source>
+        <translation>Операции</translation>
+    </message>
+    <message>
+        <source>Filters</source>
+        <translation>Фильтры</translation>
+    </message>
+    <message>
+        <source>Loading transactions</source>
+        <translation>Загрузка операций</translation>
+    </message>
+    <message>
+        <source>No transactions.</source>
+        <translation>Операций нет.</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Previous</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Page %1 of %2</source>
+        <translation>Страница %1 из %2</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Далее</translation>
+    </message>
+    <message>
+        <source>Refreshing balance</source>
+        <translation>Обновляем баланс</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBalanceFilters</name>
+    <message>
+        <source>Enter a valid date in YYYY-MM-DD format.</source>
+        <translation>Введите дату в формате ГГГГ-ММ-ДД.</translation>
+    </message>
+    <message>
+        <source>Transaction filters</source>
+        <translation>Фильтры операций</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Transaction type</source>
+        <translation>Тип операции</translation>
+    </message>
+    <message>
+        <source>Transaction date</source>
+        <translation>Дата операции</translation>
+    </message>
+    <message>
+        <source>Reset</source>
+        <translation>Сбросить</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubTopUp</name>
+    <message>
+        <source>Top up</source>
+        <translation>Пополнение</translation>
+    </message>
+    <message>
+        <source>%1 ₽</source>
+        <translation>%1 ₽</translation>
+    </message>
+    <message>
+        <source>Sign in again to view top-up amounts.</source>
+        <translation>Войдите ещё раз, чтобы посмотреть суммы пополнения.</translation>
+    </message>
+    <message>
+        <source>Loading top-up amounts…</source>
+        <translation>Загружаем тарифы…</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response. Try again later.</source>
+        <translation>FogHub вернул неожиданный ответ. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>No top-up amounts are available.</source>
+        <translation>Сейчас нет тарифов для пополнения.</translation>
+    </message>
+    <message>
+        <source>Amount to be credited</source>
+        <translation>К зачислению</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Your previous amount is no longer available. Choose another amount.</source>
+        <translation>Выбранный тариф больше недоступен. Выберите другую сумму.</translation>
+    </message>
+    <message>
+        <source>Your previous amount is no longer available.</source>
+        <translation>Выбранный тариф больше недоступен.</translation>
+    </message>
+    <message>
+        <source>Choose an amount</source>
+        <translation>Выберите тариф</translation>
+    </message>
+    <message>
+        <source>Bonus %1</source>
+        <translation>Бонус %1</translation>
+    </message>
+    <message>
+        <source>Amount to pay</source>
+        <translation>К оплате</translation>
+    </message>
+    <message>
+        <source>FogHub could not accept this email address.</source>
+        <translation>FogHub не принял этот адрес. Проверьте почту для чека.</translation>
+    </message>
+    <message>
+        <source>FogHub requires an email for this receipt.</source>
+        <translation>Укажите электронную почту для чека. Её запрашивает платёжный сервис.</translation>
+    </message>
+    <message>
+        <source>Enter a valid email address.</source>
+        <translation>Проверьте адрес электронной почты.</translation>
+    </message>
+    <message>
+        <source>Email for receipt (optional)</source>
+        <translation>Эл. почта для чека (необязательно)</translation>
+    </message>
+    <message>
+        <source>Choose your payment method on the provider’s page in your browser.</source>
+        <translation>Выберите способ оплаты на странице кассы в браузере.</translation>
+    </message>
+    <message>
+        <source>FogHub declined the request. Check the selected amount and receipt email.</source>
+        <translation>FogHub отклонил запрос. Проверьте сумму и почту для чека.</translation>
+    </message>
+    <message>
+        <source>Creating invoice…</source>
+        <translation>Создаём счёт…</translation>
+    </message>
+    <message>
+        <source>Choose payment method</source>
+        <translation>Выбрать способ оплаты</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubCheckout</name>
+    <message>
+        <source>Invoice status unknown</source>
+        <translation>Статус счёта неизвестен</translation>
+    </message>
+    <message>
+        <source>Payment</source>
+        <translation>Оплата</translation>
+    </message>
+    <message>
+        <source>Invoice amount</source>
+        <translation>Сумма счёта</translation>
+    </message>
+    <message>
+        <source>Payment provider</source>
+        <translation>Платёжный сервис</translation>
+    </message>
+    <message>
+        <source>YooKassa</source>
+        <translation>ЮKassa</translation>
+    </message>
+    <message>
+        <source>Robokassa</source>
+        <translation>Robokassa</translation>
+    </message>
+    <message>
+        <source>FogHub could not confirm whether the invoice was created. Check your balance and transactions before starting another payment.</source>
+        <translation>FogHub не подтвердил создание счёта. Перед новой попыткой проверьте баланс и историю операций.</translation>
+    </message>
+    <message>
+        <source>You selected %1. FogHub issued an invoice for %2. Open the payment page to continue with this amount.</source>
+        <translation>Вы выбрали тариф за %1. FogHub выставил счёт на %2. Если сумма подходит, откройте страницу оплаты.</translation>
+    </message>
+    <message>
+        <source>Couldn’t open the payment page in your browser. Try opening the link again.</source>
+        <translation>Не удалось открыть страницу оплаты в браузере. Попробуйте открыть ссылку ещё раз.</translation>
+    </message>
+    <message>
+        <source>The payment page opened in your browser. After paying, refresh your balance to check the transaction.</source>
+        <translation>Страница оплаты открылась в браузере. После оплаты обновите баланс, чтобы увидеть пополнение.</translation>
+    </message>
+    <message>
+        <source>Choose your payment method on the provider’s page in your browser.</source>
+        <translation>Выберите способ оплаты на странице кассы в браузере.</translation>
+    </message>
+    <message>
+        <source>Open payment page again</source>
+        <translation>Снова открыть страницу оплаты</translation>
+    </message>
+    <message>
+        <source>Open payment page</source>
+        <translation>Открыть страницу оплаты</translation>
+    </message>
+    <message>
+        <source>Check balance and transactions</source>
+        <translation>Проверить баланс и операции</translation>
+    </message>
+    <message>
+        <source>The payment page opened in your browser. After paying, return to the rental terms to check your balance.</source>
+        <translation>Страница оплаты открылась в браузере. После оплаты вернитесь к условиям аренды, чтобы проверить баланс.</translation>
+    </message>
+    <message>
+        <source>Return to rental terms</source>
+        <translation>Вернуться к условиям аренды</translation>
+    </message>
+    <message>
+        <source>Couldn’t open the payment page in your browser.</source>
+        <translation>Не удалось открыть страницу оплаты в браузере.</translation>
+    </message>
+    <message>
+        <source>Payment link</source>
+        <translation>Ссылка на оплату</translation>
+    </message>
+    <message>
+        <source>Payment link copied</source>
+        <translation>Ссылка на оплату скопирована</translation>
+    </message>
+    <message>
+        <source>Copy payment link</source>
+        <translation>Скопировать ссылку на оплату</translation>
+    </message>
+    <message>
+        <source>Couldn’t copy the payment link.</source>
+        <translation>Не удалось скопировать ссылку на оплату.</translation>
+    </message>
+    <message>
+        <source>Scan to open this invoice on another device.</source>
+        <translation>Отсканируйте код, чтобы открыть этот счёт на другом устройстве.</translation>
+    </message>
+    <message>
+        <source>A QR code is unavailable for this link.</source>
+        <translation>Для этой ссылки QR-код недоступен.</translation>
+    </message>
+    <message>
+        <source>Payment QR code</source>
+        <translation>QR-код для оплаты</translation>
+    </message>
+    <message>
+        <source>Browser didn’t open?</source>
+        <translation>Браузер не открылся?</translation>
+    </message>
+    <message>
+        <source>After paying in your browser, return to the rental terms to check your balance.</source>
+        <translation>После оплаты в браузере вернитесь к условиям аренды, чтобы проверить баланс.</translation>
+    </message>
+    <message>
+        <source>After paying in your browser, refresh your balance to check the transaction.</source>
+        <translation>После оплаты в браузере обновите баланс, чтобы проверить операцию.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubRentalTerms</name>
+    <message>
+        <source>Restoring the saved pairing. This takes about 25 seconds…</source>
+        <translation>Восстанавливаем сохранённую пару. Это занимает около 25 секунд…</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Подключиться</translation>
+    </message>
+    <message>
+        <source>Connect again</source>
+        <translation>Подключиться заново</translation>
+    </message>
+    <message>
+        <source>Rental terms</source>
+        <translation>Условия аренды</translation>
+    </message>
+    <message>
+        <source>%1 ₽</source>
+        <translation>%1 ₽</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 мин</translation>
+    </message>
+    <message>
+        <source>Restoring your account…</source>
+        <translation>Проверяем вход в аккаунт…</translation>
+    </message>
+    <message>
+        <source>Sign in to see your balance and the rental terms for this PC.</source>
+        <translation>Войдите в аккаунт, чтобы увидеть свой баланс и условия аренды этого ПК.</translation>
+    </message>
+    <message>
+        <source>Loading rental terms…</source>
+        <translation>Загружаем условия аренды…</translation>
+    </message>
+    <message>
+        <source>This PC is busy.</source>
+        <translation>Этот компьютер сейчас занят.</translation>
+    </message>
+    <message>
+        <source>FogHub could not provide rental terms for this PC.</source>
+        <translation>FogHub не предоставил условия аренды этого ПК.</translation>
+    </message>
+    <message>
+        <source>This PC or game is no longer available.</source>
+        <translation>Компьютер или выбранная игра больше недоступны.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub returned incomplete rental terms. Try again.</source>
+        <translation>Не удалось прочитать условия аренды. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
+    </message>
+    <message>
+        <source>Hourly rate</source>
+        <translation>Цена за час</translation>
+    </message>
+    <message>
+        <source>Catalog rate</source>
+        <translation>Цена в каталоге</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Бесплатно</translation>
+    </message>
+    <message>
+        <source>%1/h</source>
+        <translation>%1/ч</translation>
+    </message>
+    <message>
+        <source>Profile balance</source>
+        <translation>Баланс в профиле</translation>
+    </message>
+    <message>
+        <source>Balance</source>
+        <translation>Баланс</translation>
+    </message>
+    <message>
+        <source>Estimated time</source>
+        <translation>Примерное время</translation>
+    </message>
+    <message>
+        <source>Time covered by balance</source>
+        <translation>На сколько хватит баланса</translation>
+    </message>
+    <message>
+        <source>Bonus time</source>
+        <translation>Бонусное время</translation>
+    </message>
+    <message>
+        <source>The estimate uses the catalog rate and your last known profile balance.</source>
+        <translation>Время рассчитано по цене из каталога и последнему известному балансу профиля.</translation>
+    </message>
+    <message>
+        <source>Your balance covers less than one hour at this rate.</source>
+        <translation>По этому тарифу баланса хватит меньше чем на час.</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+    <message>
+        <source>Top up balance</source>
+        <translation>Пополнить баланс</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+    <message>
+        <source>No balance needed</source>
+        <translation>Без расхода баланса</translation>
+    </message>
+    <message>
+        <source>This PC requires an insecure connection.</source>
+        <translation>Для аренды этого ПК требуется незащищённое соединение.</translation>
+    </message>
+    <message>
+        <source>This PC cannot start a new rental with PIN pairing.</source>
+        <translation>Для этого ПК недоступен запуск новой аренды по PIN.</translation>
+    </message>
+    <message>
+        <source>FogHub declined the rental request.</source>
+        <translation>FogHub отклонил запрос аренды.</translation>
+    </message>
+    <message>
+        <source>Too many requests. Try again later.</source>
+        <translation>Слишком много запросов. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Couldn’t start the rental. Refresh the terms before trying again.</source>
+        <translation>Не удалось начать аренду. Обновите условия и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Checking the rental with FogHub…</source>
+        <translation>Проверяем условия в FogHub…</translation>
+    </message>
+    <message>
+        <source>Confirming pairing with FogHub…</source>
+        <translation>Подтверждаем сопряжение в FogHub…</translation>
+    </message>
+    <message>
+        <source>Starting the rental…</source>
+        <translation>Запускаем аренду…</translation>
+    </message>
+    <message>
+        <source>The rental terms changed. Review the updated terms before starting.</source>
+        <translation>Условия аренды изменились. Проверьте их ещё раз перед запуском.</translation>
+    </message>
+    <message>
+        <source>FogHub could not confirm whether the rental started. Check its status.</source>
+        <translation>Пока неизвестно, началась ли аренда. Проверьте её статус.</translation>
+    </message>
+    <message>
+        <source>Start rental</source>
+        <translation>Начать аренду</translation>
+    </message>
+    <message>
+        <source>Check rental status</source>
+        <translation>Проверить статус аренды</translation>
+    </message>
+    <message>
+        <source>FogHub could not complete pairing with this PC.</source>
+        <translation>FogHub не удалось завершить сопряжение с этим ПК.</translation>
+    </message>
+    <message>
+        <source>This rental has ended.</source>
+        <translation>Аренда завершена.</translation>
+    </message>
+    <message>
+        <source>The active rental on this PC has changed.</source>
+        <translation>На этом ПК уже другая сессия.</translation>
+    </message>
+    <message>
+        <source>Pairing with this PC in Moonlight…</source>
+        <translation>Moonlight выполняет сопряжение с ПК…</translation>
+    </message>
+    <message>
+        <source>Checking access to this PC…</source>
+        <translation>Проверяем доступ к ПК…</translation>
+    </message>
+    <message>
+        <source>Couldn’t open this PC in Moonlight. Refresh to check again.</source>
+        <translation>Не удалось открыть этот ПК в Moonlight. Обновите данные, чтобы проверить ещё раз.</translation>
+    </message>
+    <message>
+        <source>This device is paired with this PC in Moonlight.</source>
+        <translation>На этом устройстве сохранена пара Moonlight для выбранного ПК.</translation>
+    </message>
+    <message>
+        <source>This device has no saved Moonlight pairing for this PC.</source>
+        <translation>На этом устройстве нет сохранённой пары для этого ПК.</translation>
+    </message>
+    <message>
+        <source>Moonlight could not pair with this PC for a new rental. Refresh the terms and try again.</source>
+        <translation>Не удалось выполнить сопряжение с ПК. Обновите условия аренды и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Active rental · Session #%1</source>
+        <translation>Действующая аренда · Сессия №%1</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Продолжить</translation>
+    </message>
+    <message>
+        <source>Checking session #%1 before ending the rental…</source>
+        <translation>Проверяем сессию №%1 перед завершением аренды…</translation>
+    </message>
+    <message>
+        <source>Ending session #%1…</source>
+        <translation>Завершаем сессию №%1…</translation>
+    </message>
+    <message>
+        <source>Checking whether session #%1 has ended…</source>
+        <translation>Проверяем, завершена ли сессия №%1…</translation>
+    </message>
+    <message>
+        <source>FogHub could not confirm whether session #%1 ended. Check its status.</source>
+        <translation>FogHub не подтвердил завершение сессии №%1. Проверьте её статус.</translation>
+    </message>
+    <message>
+        <source>Session #%1 is still active.</source>
+        <translation>Сессия №%1 всё ещё активна.</translation>
+    </message>
+    <message>
+        <source>The active rental on this PC has changed. Refresh to see the current session.</source>
+        <translation>На этом ПК изменилась аренда. Обновите данные, чтобы увидеть текущую сессию.</translation>
+    </message>
+    <message>
+        <source>FogHub could not find this session. Refresh to see its current status.</source>
+        <translation>FogHub не нашёл эту сессию. Обновите данные, чтобы проверить её статус.</translation>
+    </message>
+    <message>
+        <source>FogHub declined the request to end this rental.</source>
+        <translation>FogHub отклонил запрос на завершение аренды.</translation>
+    </message>
+    <message>
+        <source>Sign in again to check this rental.</source>
+        <translation>Войдите снова, чтобы проверить аренду.</translation>
+    </message>
+    <message>
+        <source>Couldn’t verify the end of this rental. Refresh to see its current status.</source>
+        <translation>Не удалось проверить завершение аренды. Обновите данные, чтобы узнать её статус.</translation>
+    </message>
+    <message>
+        <source>Session #%1 has ended.</source>
+        <translation>Сессия №%1 завершена.</translation>
+    </message>
+    <message>
+        <source>End rental</source>
+        <translation>Завершить аренду</translation>
+    </message>
+    <message>
+        <source>Game #%1</source>
+        <translation>Игра №%1</translation>
+    </message>
+    <message>
+        <source>Ping %1 ms</source>
+        <translation>Пинг %1 мс</translation>
+    </message>
+    <message>
+        <source>Rating %1/5</source>
+        <translation>Рейтинг ПК %1/5</translation>
+    </message>
+    <message>
+        <source>Hardware %1/5</source>
+        <translation>Оценка железа %1/5</translation>
+    </message>
+    <message>
+        <source>The saved pairing has changed. Refresh the rental terms.</source>
+        <translation>Сохранённая пара изменилась. Обновите условия аренды.</translation>
+    </message>
+    <message>
+        <source>FogHub could not offer a new rental for this PC.</source>
+        <translation>FogHub не предоставил условия новой аренды для этого ПК.</translation>
+    </message>
+    <message>
+        <source>Checking the saved Moonlight pairing…</source>
+        <translation>Проверяем сохранённую пару Moonlight…</translation>
+    </message>
+    <message>
+        <source>The hourly rate has changed. Check the new rate before starting.</source>
+        <translation>Цена за час изменилась. Проверьте новый тариф перед началом аренды.</translation>
+    </message>
+    <message>
+        <source>New rental · Hourly rate</source>
+        <translation>Новая аренда · Цена за час</translation>
+    </message>
+    <message>
+        <source>Use bonus minutes</source>
+        <translation>Тратить бонусные минуты</translation>
+    </message>
+    <message>
+        <source>Earn minutes</source>
+        <translation>Накапливать минуты</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubRentalConfirmation</name>
+    <message>
+        <source>Start this rental?</source>
+        <translation>Начать аренду?</translation>
+    </message>
+    <message>
+        <source>This rental will use your bonus time.</source>
+        <translation>На аренду пойдут бонусные минуты.</translation>
+    </message>
+    <message>
+        <source>Billing begins when the rental starts.</source>
+        <translation>Время аренды оплачивается с момента запуска.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Start rental</source>
+        <translation>Начать аренду</translation>
+    </message>
+    <message>
+        <source>FogHub will start this session in insecure mode.</source>
+        <translation>FogHub запустит эту сессию в незащищённом режиме.</translation>
+    </message>
+    <message>
+        <source>End this rental?</source>
+        <translation>Завершить аренду?</translation>
+    </message>
+    <message>
+        <source>Session #%1</source>
+        <translation>Сессия №%1</translation>
+    </message>
+    <message>
+        <source>Your rental of this PC will end.</source>
+        <translation>Аренда этого компьютера будет завершена.</translation>
+    </message>
+    <message>
+        <source>End rental</source>
+        <translation>Завершить аренду</translation>
+    </message>
+    <message>
+        <source>Use bonus minutes · %1 min available</source>
+        <translation>Потратить бонусные минуты · доступно %1 мин</translation>
+    </message>
+    <message>
+        <source>Earn minutes · Keep your %1 bonus min</source>
+        <translation>Копить минуты · в запасе %1 мин</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubReview</name>
+    <message>
+        <source>Session review</source>
+        <translation>Отзыв об аренде</translation>
+    </message>
+    <message>
+        <source>Sign in again to review this PC.</source>
+        <translation>Войдите снова, чтобы оставить отзыв об этом ПК.</translation>
+    </message>
+    <message>
+        <source>Loading review…</source>
+        <translation>Загружаем отзыв…</translation>
+    </message>
+    <message>
+        <source>Checking for changes…</source>
+        <translation>Проверяем, изменился ли отзыв…</translation>
+    </message>
+    <message>
+        <source>Saving review…</source>
+        <translation>Сохраняем отзыв…</translation>
+    </message>
+    <message>
+        <source>Checking whether your review was saved…</source>
+        <translation>Проверяем, сохранился ли отзыв…</translation>
+    </message>
+    <message>
+        <source>FogHub hasn’t confirmed the save. Check the review before trying again.</source>
+        <translation>FogHub не подтвердил сохранение. Проверьте отзыв перед повторной отправкой.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>This account cannot review this PC.</source>
+        <translation>С этого аккаунта нельзя оставить отзыв об этом ПК.</translation>
+    </message>
+    <message>
+        <source>You can rate the PC after the session ends.</source>
+        <translation>Оценить ПК можно после завершения сессии.</translation>
+    </message>
+    <message>
+        <source>This session is no longer available for review.</source>
+        <translation>Оставить отзыв об этой сессии больше нельзя.</translation>
+    </message>
+    <message>
+        <source>Too many requests. Try again later.</source>
+        <translation>Слишком много запросов. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response. Try again later.</source>
+        <translation>FogHub вернул неожиданный ответ. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Your edits have not been confirmed. Check the saved review.</source>
+        <translation>FogHub не подтвердил изменения. Проверьте сохранённый отзыв.</translation>
+    </message>
+    <message>
+        <source>Check your rating and comment before saving.</source>
+        <translation>Проверьте оценку и комментарий перед сохранением.</translation>
+    </message>
+    <message>
+        <source>Your rating</source>
+        <translation>Ваша оценка</translation>
+    </message>
+    <message>
+        <source>%1 of 5 stars</source>
+        <translation>Оценка %1 из 5</translation>
+    </message>
+    <message>
+        <source>Choose a rating from 1 to 5.</source>
+        <translation>Выберите оценку от 1 до 5.</translation>
+    </message>
+    <message>
+        <source>Comment</source>
+        <translation>Комментарий</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Check your comment. The limit is 2000 characters.</source>
+        <translation>Проверьте комментарий. Можно ввести до 2000 символов.</translation>
+    </message>
+    <message>
+        <source>Reply</source>
+        <translation>Ответ на ваш отзыв</translation>
+    </message>
+    <message>
+        <source>The review changed on FogHub. Save again to keep your edits.</source>
+        <translation>Отзыв изменился в FogHub. Чтобы применить свои правки, нажмите «Сохранить отзыв» ещё раз.</translation>
+    </message>
+    <message>
+        <source>Saved rating: %1 / 5</source>
+        <translation>Оценка в FogHub: %1 из 5</translation>
+    </message>
+    <message>
+        <source>Saved comment: %1</source>
+        <translation>Комментарий в FogHub: %1</translation>
+    </message>
+    <message>
+        <source>Use FogHub’s edits</source>
+        <translation>Принять правки из FogHub</translation>
+    </message>
+    <message>
+        <source>Save review</source>
+        <translation>Сохранить отзыв</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Check review</source>
+        <translation>Проверить отзыв</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBookmark</name>
+    <message>
+        <source>PC bookmark</source>
+        <translation>Закладка ПК</translation>
+    </message>
+    <message>
+        <source>Sign in to save this PC or edit its bookmark.</source>
+        <translation>Войдите, чтобы сохранить ПК в избранном или изменить заметку.</translation>
+    </message>
+    <message>
+        <source>The saved note changed. Current note: %1</source>
+        <translation>Заметку изменили. Сейчас сохранено: %1</translation>
+    </message>
+    <message>
+        <source>No note</source>
+        <translation>Без заметки</translation>
+    </message>
+    <message>
+        <source>This bookmark was removed on another device.</source>
+        <translation>Эту закладку удалили на другом устройстве.</translation>
+    </message>
+    <message>
+        <source>FogHub hasn’t confirmed the change. Check the bookmark again.</source>
+        <translation>FogHub пока не подтвердил изменение. Проверьте закладку ещё раз.</translation>
+    </message>
+    <message>
+        <source>Checking bookmark…</source>
+        <translation>Проверяем закладку…</translation>
+    </message>
+    <message>
+        <source>Saving bookmark…</source>
+        <translation>Сохраняем закладку…</translation>
+    </message>
+    <message>
+        <source>Loading bookmark…</source>
+        <translation>Загружаем закладку…</translation>
+    </message>
+    <message>
+        <source>Sign in again to view this bookmark.</source>
+        <translation>Войдите ещё раз, чтобы открыть закладку.</translation>
+    </message>
+    <message>
+        <source>This PC is no longer available.</source>
+        <translation>Этот компьютер больше недоступен.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Check the note before saving.</source>
+        <translation>Проверьте заметку перед сохранением.</translation>
+    </message>
+    <message>
+        <source>FogHub returned an unexpected response. Try again later.</source>
+        <translation>FogHub вернул неожиданный ответ. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
+    </message>
+    <message>
+        <source>Personal note</source>
+        <translation>Личная заметка</translation>
+    </message>
+    <message>
+        <source>%1 / %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+    <message>
+        <source>Check bookmark</source>
+        <translation>Проверить закладку</translation>
+    </message>
+    <message>
+        <source>Use saved version</source>
+        <translation>Использовать сохранённую заметку</translation>
+    </message>
+    <message>
+        <source>Save changes</source>
+        <translation>Сохранить изменения</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBookmarkButton</name>
+    <message>
+        <source>Bookmark for %1</source>
+        <translation>Закладка ПК %1</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubRefreshButton</name>
+    <message>
+        <source>Refresh</source>
+        <translation>Обновить</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBookingDay</name>
+    <message>
+        <source>Previous day</source>
+        <translation>Предыдущий день</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <source>Next day</source>
+        <translation>Следующий день</translation>
+    </message>
+    <message>
+        <source>Choose a date</source>
+        <translation>Выберите дату</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBookingEditor</name>
+    <message>
+        <source>Edit booking</source>
+        <translation>Изменить бронь</translation>
+    </message>
+    <message>
+        <source>New booking</source>
+        <translation>Новая бронь</translation>
+    </message>
+    <message>
+        <source>Moscow time (MSK)</source>
+        <translation>Время московское (МСК)</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>Дата</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Время начала</translation>
+    </message>
+    <message>
+        <source>Select a start time</source>
+        <translation>Выберите время начала</translation>
+    </message>
+    <message>
+        <source>Duration</source>
+        <translation>Длительность</translation>
+    </message>
+    <message>
+        <source>%1 h</source>
+        <translation>%1 ч</translation>
+    </message>
+    <message>
+        <source>Late arrival allowance · %1 min</source>
+        <translation>Допустимое опоздание — %1 мин</translation>
+    </message>
+    <message>
+        <source>Missed booking fee · %1 ₽</source>
+        <translation>Штраф за пропуск — %1 ₽</translation>
+    </message>
+    <message>
+        <source>Choose an available start time and duration.</source>
+        <translation>Выберите свободное время начала и длительность.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сохранить</translation>
+    </message>
+    <message>
+        <source>Book</source>
+        <translation>Забронировать</translation>
+    </message>
+    <message>
+        <source>Current booking · %1</source>
+        <translation>Текущая бронь · %1</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubBookings</name>
+    <message>
+        <source>Schedule</source>
+        <translation>Расписание</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
+    </message>
+    <message>
+        <source>Booking cancelled.</source>
+        <translation>Бронь отменена.</translation>
+    </message>
+    <message>
+        <source>Booking saved.</source>
+        <translation>Бронь сохранена.</translation>
+    </message>
+    <message>
+        <source>Sign in to see this PC’s schedule.</source>
+        <translation>Войдите, чтобы посмотреть расписание этого ПК.</translation>
+    </message>
+    <message>
+        <source>Bookings are turned off for this PC.</source>
+        <translation>Бронирование на этом ПК отключено.</translation>
+    </message>
+    <message>
+        <source>Loading schedule…</source>
+        <translation>Загружаем расписание…</translation>
+    </message>
+    <message>
+        <source>Checking the selected time…</source>
+        <translation>Проверяем выбранное время…</translation>
+    </message>
+    <message>
+        <source>Updating the booking…</source>
+        <translation>Обновляем бронь…</translation>
+    </message>
+    <message>
+        <source>Checking the updated schedule…</source>
+        <translation>Проверяем обновлённое расписание…</translation>
+    </message>
+    <message>
+        <source>FogHub hasn’t confirmed the change. Check the schedule before trying again.</source>
+        <translation>FogHub пока не подтвердил изменение. Проверьте расписание перед повторной попыткой.</translation>
+    </message>
+    <message>
+        <source>Sign in again to see this schedule.</source>
+        <translation>Войдите ещё раз, чтобы посмотреть расписание.</translation>
+    </message>
+    <message>
+        <source>This PC or booking is no longer available.</source>
+        <translation>Этот ПК или бронь больше недоступны.</translation>
+    </message>
+    <message>
+        <source>FogHub declined this booking request.</source>
+        <translation>FogHub отклонил запрос на бронирование.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub returned incomplete schedule information.</source>
+        <translation>FogHub вернул неполные данные о расписании.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Too many requests. Try again later.</source>
+        <translation>Слишком много запросов. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>The booking changed. Check the updated schedule.</source>
+        <translation>Бронь изменилась. Проверьте обновлённое расписание.</translation>
+    </message>
+    <message>
+        <source>That time is no longer available. Choose another time.</source>
+        <translation>Это время уже занято. Выберите другой интервал.</translation>
+    </message>
+    <message>
+        <source>Check the date, start time and duration.</source>
+        <translation>Проверьте дату, время начала и длительность.</translation>
+    </message>
+    <message>
+        <source>The updated schedule does not confirm the requested change.</source>
+        <translation>В обновлённом расписании изменение не подтвердилось.</translation>
+    </message>
+    <message>
+        <source>You can view this schedule. New bookings are unavailable.</source>
+        <translation>Вы можете посмотреть расписание. Создание брони недоступно.</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Свободно</translation>
+    </message>
+    <message>
+        <source>Your booking</source>
+        <translation>Ваша бронь</translation>
+    </message>
+    <message>
+        <source>Reserved</source>
+        <translation>Занято</translation>
+    </message>
+    <message>
+        <source>Cancel your booking?</source>
+        <translation>Отменить вашу бронь?</translation>
+    </message>
+    <message>
+        <source>Moscow time (MSK)</source>
+        <translation>Время московское (МСК)</translation>
+    </message>
+    <message>
+        <source>Keep booking</source>
+        <translation>Оставить бронь</translation>
+    </message>
+    <message>
+        <source>Cancel booking</source>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <source>Day schedule</source>
+        <translation>Расписание на день</translation>
+    </message>
+    <message>
+        <source>My bookings</source>
+        <translation>Мои брони</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+    <message>
+        <source>Check schedule</source>
+        <translation>Проверить расписание</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>You have no bookings on this PC.</source>
+        <translation>У вас нет броней на этом ПК.</translation>
+    </message>
+    <message>
+        <source>No booking times on this day.</source>
+        <translation>На этот день нет интервалов для бронирования.</translation>
+    </message>
+    <message>
+        <source>Edit</source>
+        <translation>Изменить</translation>
+    </message>
+    <message>
+        <source>Book</source>
+        <translation>Забронировать</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubAccess</name>
+    <message>
+        <source>Create account</source>
+        <translation>Создать аккаунт</translation>
+    </message>
+    <message>
+        <source>Reset password</source>
+        <translation>Восстановить пароль</translation>
+    </message>
+    <message>
+        <source>Use 8 to 20 characters.</source>
+        <translation>Введите от 8 до 20 символов.</translation>
+    </message>
+    <message>
+        <source>Enter a whole number.</source>
+        <translation>Введите целое число.</translation>
+    </message>
+    <message>
+        <source>Accept the rules to create an account.</source>
+        <translation>Для регистрации примите правила.</translation>
+    </message>
+    <message>
+        <source>Paste the reset token from your recovery message.</source>
+        <translation>Вставьте токен из сообщения о восстановлении пароля.</translation>
+    </message>
+    <message>
+        <source>Enter your username.</source>
+        <translation>Введите логин.</translation>
+    </message>
+    <message>
+        <source>FogHub did not accept this username.</source>
+        <translation>FogHub не принял этот логин.</translation>
+    </message>
+    <message>
+        <source>FogHub did not accept this reset token.</source>
+        <translation>FogHub не принял этот токен восстановления.</translation>
+    </message>
+    <message>
+        <source>Check this value and try again.</source>
+        <translation>Проверьте значение и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>Account created</source>
+        <translation>Аккаунт создан</translation>
+    </message>
+    <message>
+        <source>Reset link requested</source>
+        <translation>Ссылка для восстановления запрошена</translation>
+    </message>
+    <message>
+        <source>Password changed</source>
+        <translation>Пароль изменён</translation>
+    </message>
+    <message>
+        <source>Request unconfirmed</source>
+        <translation>Запрос не подтверждён</translation>
+    </message>
+    <message>
+        <source>Set new password</source>
+        <translation>Задать новый пароль</translation>
+    </message>
+    <message>
+        <source>Sign in with your new username and password.</source>
+        <translation>Войдите с логином и паролем, указанными при регистрации.</translation>
+    </message>
+    <message>
+        <source>Check Telegram or VK for the reset link.</source>
+        <translation>Проверьте сообщения в Telegram или VK.</translation>
+    </message>
+    <message>
+        <source>Sign in with your new password.</source>
+        <translation>Войдите с новым паролем.</translation>
+    </message>
+    <message>
+        <source>Registration may have completed. Try signing in before creating another account.</source>
+        <translation>Возможно, аккаунт уже создан. Попробуйте войти, прежде чем регистрироваться повторно.</translation>
+    </message>
+    <message>
+        <source>Your password may have changed. Try signing in with the new password.</source>
+        <translation>Возможно, пароль уже изменён. Попробуйте войти с новым паролем.</translation>
+    </message>
+    <message>
+        <source>Check Telegram or VK before requesting another reset link.</source>
+        <translation>Перед повторным запросом ссылки проверьте сообщения в Telegram или VK.</translation>
+    </message>
+    <message>
+        <source>FogHub sends a password reset link to the Telegram or VK account linked to your profile.</source>
+        <translation>Ссылка для сброса пароля придёт в привязанный аккаунт Telegram или VK.</translation>
+    </message>
+    <message>
+        <source>Paste the link or token from your recovery message.</source>
+        <translation>Вставьте ссылку или токен из сообщения о восстановлении пароля.</translation>
+    </message>
+    <message>
+        <source>Username</source>
+        <translation>Логин</translation>
+    </message>
+    <message>
+        <source>Reset link or token</source>
+        <translation>Ссылка или токен для сброса</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Пароль</translation>
+    </message>
+    <message>
+        <source>New password</source>
+        <translation>Новый пароль</translation>
+    </message>
+    <message>
+        <source>Read registration terms</source>
+        <translation>Прочитать условия регистрации</translation>
+    </message>
+    <message>
+        <source>I accept the FogHub user agreement, offer, and personal data policy.</source>
+        <translation>Я принимаю пользовательское соглашение, оферту и политику обработки персональных данных FogHub.</translation>
+    </message>
+    <message>
+        <source>Optional details</source>
+        <translation>Необязательные сведения</translation>
+    </message>
+    <message>
+        <source>Referral code or promo nickname</source>
+        <translation>Реферальный код или промоник</translation>
+    </message>
+    <message>
+        <source>Region ID</source>
+        <translation>ID региона</translation>
+    </message>
+    <message>
+        <source>Hide MTS Fogplay</source>
+        <translation>Скрывать МТС Fogplay</translation>
+    </message>
+    <message>
+        <source>Too many requests. Try again later.</source>
+        <translation>Слишком много запросов. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub could not accept this request. Check the form and try again.</source>
+        <translation>FogHub не принял запрос. Проверьте поля и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>Sending…</source>
+        <translation>Отправляем…</translation>
+    </message>
+    <message>
+        <source>Send reset link</source>
+        <translation>Отправить ссылку</translation>
+    </message>
+    <message>
+        <source>Use a reset link or token</source>
+        <translation>Ввести ссылку или токен</translation>
+    </message>
+    <message>
+        <source>Return to sign in</source>
+        <translation>Вернуться ко входу</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubSettings</name>
+    <message>
+        <source>Edit profile</source>
+        <translation>Редактировать профиль</translation>
+    </message>
+    <message>
+        <source>Notifications</source>
+        <translation>Уведомления</translation>
+    </message>
+    <message>
+        <source>Enter a value.</source>
+        <translation>Заполните поле.</translation>
+    </message>
+    <message>
+        <source>Enter a whole number.</source>
+        <translation>Введите целое число.</translation>
+    </message>
+    <message>
+        <source>Use 8 to 20 characters.</source>
+        <translation>Введите от 8 до 20 символов.</translation>
+    </message>
+    <message>
+        <source>FogHub could not accept this value.</source>
+        <translation>FogHub не принял это значение.</translation>
+    </message>
+    <message>
+        <source>Sign in again to change these settings.</source>
+        <translation>Войдите снова, чтобы изменить настройки.</translation>
+    </message>
+    <message>
+        <source>This account cannot change these settings.</source>
+        <translation>Для этого аккаунта изменение настроек недоступно.</translation>
+    </message>
+    <message>
+        <source>Too many requests. Try again later.</source>
+        <translation>Слишком много запросов. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Couldn’t reach FogHub. Check your connection and try again.</source>
+        <translation>Не удалось связаться с FogHub. Проверьте подключение и попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>FogHub returned incomplete settings. Try again later.</source>
+        <translation>FogHub вернул неполные настройки. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>FogHub hasn’t confirmed the save. Reload the settings to check what changed.</source>
+        <translation>FogHub не подтвердил сохранение. Загрузите настройки ещё раз, чтобы проверить изменения.</translation>
+    </message>
+    <message>
+        <source>FogHub is unavailable. Try again later.</source>
+        <translation>FogHub недоступен. Попробуйте позже.</translation>
+    </message>
+    <message>
+        <source>Couldn’t load or save these settings.</source>
+        <translation>Не удалось загрузить или сохранить настройки.</translation>
+    </message>
+    <message>
+        <source>Region ID</source>
+        <translation>ID региона</translation>
+    </message>
+    <message>
+        <source>Enable Resume in Moonlight</source>
+        <translation>Включить «Продолжить» в Moonlight</translation>
+    </message>
+    <message>
+        <source>Hide MTS Fogplay</source>
+        <translation>Скрывать МТС Fogplay</translation>
+    </message>
+    <message>
+        <source>Require a sign-in code when Telegram or VK is linked</source>
+        <translation>Запрашивать код входа, если привязан Telegram или VK</translation>
+    </message>
+    <message>
+        <source>Plugin refresh interval</source>
+        <translation>Интервал обновления плагина</translation>
+    </message>
+    <message>
+        <source>Plugin refresh interval in minutes</source>
+        <translation>Интервал обновления плагина в минутах</translation>
+    </message>
+    <message>
+        <source>min</source>
+        <translation>мин</translation>
+    </message>
+    <message>
+        <source>New password (optional)</source>
+        <translation>Новый пароль (необязательно)</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Избранное</translation>
+    </message>
+    <message>
+        <source>Favorite PCs</source>
+        <translation>Избранные ПК</translation>
+    </message>
+    <message>
+        <source>Favorite games</source>
+        <translation>Избранные игры</translation>
+    </message>
+    <message>
+        <source>Saves</source>
+        <translation>Сохранения</translation>
+    </message>
+    <message>
+        <source>Save checks</source>
+        <translation>Проверка сохранений</translation>
+    </message>
+    <message>
+        <source>Cloud saves</source>
+        <translation>Облачные сохранения</translation>
+    </message>
+    <message>
+        <source>Sessions and PCs</source>
+        <translation>Сеансы и ПК</translation>
+    </message>
+    <message>
+        <source>Session starts and ends</source>
+        <translation>Начало и конец сеансов</translation>
+    </message>
+    <message>
+        <source>PC status reports to FogHub</source>
+        <translation>Проверка отправки статуса ПК на FogHub</translation>
+    </message>
+    <message>
+        <source>Saving changes…</source>
+        <translation>Сохраняем изменения…</translation>
+    </message>
+    <message>
+        <source>Loading settings…</source>
+        <translation>Загружаем настройки…</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
+    <message>
+        <source>Save changes</source>
+        <translation>Сохранить изменения</translation>
+    </message>
+    <message>
+        <source>Reload settings</source>
+        <translation>Загрузить настройки снова</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubAbout</name>
+    <message>
+        <source>About</source>
+        <translation>О приложении</translation>
+    </message>
+    <message>
+        <source>Browse cloud PCs and games on FogHub and stream with Moonlight.</source>
+        <translation>Выбирайте облачные ПК и игры в FogHub и играйте через Moonlight.</translation>
+    </message>
+    <message>
+        <source>Original Moonlight</source>
+        <translation>Оригинальный Moonlight</translation>
+    </message>
+    <message>
+        <source>FogHub edition</source>
+        <translation>Форк FogHub</translation>
+    </message>
+    <message>
+        <source>Open on GitHub in your browser</source>
+        <translation>Открыть на GitHub в браузере</translation>
+    </message>
+    <message>
+        <source>Couldn’t open the link in your browser.</source>
+        <translation>Не удалось открыть ссылку в браузере.</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Версия %1</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubApi</name>
+    <message>
+        <source>Game #%1</source>
+        <translation>Игра №%1</translation>
+    </message>
+    <message>
+        <source>PC #%1</source>
+        <translation>ПК №%1</translation>
     </message>
 </context>
 </TS>

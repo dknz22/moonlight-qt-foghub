@@ -12,6 +12,7 @@ import SdlGamepadKeyNavigation 1.0
 
 ApplicationWindow {
     property bool pollingActive: false
+    readonly property bool inFogHub: !!(stackView.currentItem && stackView.currentItem.fogHubPage)
 
     // Set by SettingsView to force the back operation to pop all
     // pages except the initial view. This is required when doing
@@ -247,6 +248,12 @@ ApplicationWindow {
         anchors.topMargin: 5
         anchors.bottomMargin: 5
 
+        Rectangle {
+            anchors.fill: parent
+            visible: window.inFogHub
+            color: "#1B1D22"
+        }
+
         Label {
             id: titleLabel
             visible: toolBar.width > 700
@@ -323,6 +330,60 @@ ApplicationWindow {
             }
 
             NavigableToolButton {
+                id: fogHubRefreshButton
+                objectName: "fogHubRefreshButton"
+                visible: window.inFogHub && typeof stackView.currentItem.refreshFromMenu === "function"
+                enabled: visible && stackView.currentItem.menuRefreshEnabled === true
+                iconSource: "qrc:/res/foghub_profile_refresh.svg"
+                Accessible.name: qsTr("Refresh")
+                ToolTip.visible: hovered
+                ToolTip.delay: 700
+                ToolTip.text: Accessible.name
+                onClicked: if (enabled) stackView.currentItem.refreshFromMenu()
+                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocusReason)
+            }
+
+            NavigableToolButton {
+                id: fogHubButton
+                visible: stackView.currentItem instanceof PcView
+                iconSource: "qrc:/res/foghub.png"
+                icon.color: "white"
+                Accessible.name: qsTr("Open FogHub games")
+                ToolTip.visible: hovered
+                ToolTip.delay: 700
+                ToolTip.text: Accessible.name
+                onClicked: stackView.push("qrc:/gui/FogHubTabs.qml")
+                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+            }
+
+            NavigableToolButton {
+                id: aboutFogHubButton
+                objectName: "aboutFogHubButton"
+                visible: stackView.currentItem instanceof PcView
+                iconSource: "qrc:/res/foghub_book.svg"
+                Accessible.name: qsTr("About")
+                ToolTip.visible: hovered
+                ToolTip.delay: 700
+                ToolTip.text: Accessible.name
+                property bool restoreFocus: false
+                onClicked: {
+                    if (stackView.busy || !visible) return
+                    restoreFocus = true
+                    stackView.push("qrc:/gui/FogHubAbout.qml")
+                }
+                Connections {
+                    target: stackView
+                    function onBusyChanged() {
+                        if (!stackView.busy && aboutFogHubButton.visible && aboutFogHubButton.restoreFocus) {
+                            aboutFogHubButton.restoreFocus = false
+                            aboutFogHubButton.forceActiveFocus(Qt.TabFocusReason)
+                        }
+                    }
+                }
+                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+            }
+
+            NavigableToolButton {
                 id: addPcButton
                 visible: stackView.currentItem instanceof PcView
 
@@ -387,31 +448,6 @@ ApplicationWindow {
             }
 
             NavigableToolButton {
-                id: helpButton
-                visible: SystemProperties.hasBrowser
-
-                iconSource: "qrc:/res/question_mark.svg"
-
-                ToolTip.delay: 1000
-                ToolTip.timeout: 3000
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Help") + (helpShortcut.nativeText ? (" ("+helpShortcut.nativeText+")") : "")
-
-                Shortcut {
-                    id: helpShortcut
-                    sequence: StandardKey.HelpContents
-                    onActivated: helpButton.clicked()
-                }
-
-                // TODO need to make sure browser is brought to foreground.
-                onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide");
-
-                Keys.onDownPressed: {
-                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-                }
-            }
-
-            NavigableToolButton {
                 // TODO: Implement gamepad mapping then unhide this button
                 visible: false
 
@@ -431,6 +467,7 @@ ApplicationWindow {
 
             NavigableToolButton {
                 id: settingsButton
+                visible: !window.inFogHub
 
                 iconSource:  "qrc:/res/settings.svg"
 

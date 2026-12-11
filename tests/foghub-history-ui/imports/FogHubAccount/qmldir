@@ -1,0 +1,2 @@
+module FogHubAccount
+singleton FogHubAccount 1.0 FogHubAccount.qml

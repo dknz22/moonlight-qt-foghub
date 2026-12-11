@@ -2,6 +2,48 @@
     <qresource prefix="/">
         <file>gui/main.qml</file>
         <file>gui/PcView.qml</file>
+        <file>gui/FogHubApi.js</file>
+        <file>gui/FogHubNote.js</file>
+        <file>gui/FogHubArt.qml</file>
+        <file>gui/FogHubAuthField.qml</file>
+        <file>gui/FogHubBalance.qml</file>
+        <file>gui/FogHubBalanceFilters.qml</file>
+        <file>gui/FogHubButton.qml</file>
+        <file>gui/FogHubBookmarkButton.qml</file>
+        <file>gui/FogHubBookmark.qml</file>
+        <file>gui/FogHubBookings.qml</file>
+        <file>gui/FogHubBookingEditor.qml</file>
+        <file>gui/FogHubBookingDay.qml</file>
+        <file>gui/FogHubRefreshButton.qml</file>
+        <file>gui/FogHubCheckout.qml</file>
+        <file>gui/FogHubComputers.qml</file>
+        <file>gui/FogHubData.qml</file>
+        <file>gui/FogHubFilterNumber.qml</file>
+        <file>gui/FogHubGame.qml</file>
+        <file>gui/FogHubGames.qml</file>
+        <file>gui/FogHubGrid.qml</file>
+        <file>gui/FogHubHistory.qml</file>
+        <file>gui/FogHubHistoryChoice.qml</file>
+        <file>gui/FogHubHistoryDate.qml</file>
+        <file>gui/FogHubHistoryFilters.qml</file>
+        <file>gui/FogHubHistoryPage.qml</file>
+        <file>gui/FogHubLibrary.qml</file>
+        <file>gui/FogHubPage.qml</file>
+        <file>gui/FogHubPcFilters.qml</file>
+        <file>gui/FogHubProfile.qml</file>
+        <file>gui/FogHubProfileLink.qml</file>
+        <file>gui/FogHubAccess.qml</file>
+        <file>gui/FogHubSettings.qml</file>
+        <file>gui/FogHubPreferenceGroup.qml</file>
+        <file>gui/FogHubRentalTerms.qml</file>
+        <file>gui/FogHubRentalConfirmation.qml</file>
+        <file>gui/FogHubTabs.qml</file>
+        <file>gui/FogHubAbout.qml</file>
+        <file>gui/FogHubTopUp.qml</file>
+        <file>gui/FogHubSearch.qml</file>
+        <file>gui/FogHubSessionDetail.qml</file>
+        <file>gui/FogHubReview.qml</file>
+        <file>gui/FogHubState.qml</file>
         <file>gui/AppView.qml</file>
         <file>gui/SettingsView.qml</file>
         <file>gui/StreamSegue.qml</file>

@@ -8,10 +8,11 @@ import SdlGamepadKeyNavigation 1.0
 
 CenteredGridView {
     property int computerIndex
-    property AppModel appModel : createModel()
+    readonly property AppModel appModel: AppModel {}
     property bool activated
     property bool showHiddenGames
     property bool showGames
+    property bool fogHubRental: false
 
     id: appGrid
     focus: true
@@ -27,6 +28,7 @@ CenteredGridView {
     }
 
     Component.onCompleted: {
+        appModel.initialize(ComputerManager, computerIndex, showHiddenGames, fogHubRental)
         // Don't show any highlighted item until interacting with them.
         // We do this here instead of onActivated to avoid losing the user's
         // selection when backing out of a different page of the app.
@@ -59,13 +61,6 @@ CenteredGridView {
     StackView.onDeactivating: {
         appModel.computerLost.disconnect(computerLost)
         activated = false
-    }
-
-    function createModel()
-    {
-        var model = Qt.createQmlObject('import AppModel 1.0; AppModel {}', parent, '')
-        model.initialize(ComputerManager, computerIndex, showHiddenGames)
-        return model
     }
 
     model: appModel

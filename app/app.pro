@@ -50,7 +50,7 @@ win32 {
     }
 
     INCLUDEPATH += $$PWD/../libs/windows/include
-    LIBS += ws2_32.lib winmm.lib dxva2.lib ole32.lib gdi32.lib user32.lib d3d9.lib dwmapi.lib dbghelp.lib
+    LIBS += ws2_32.lib winmm.lib dxva2.lib ole32.lib gdi32.lib user32.lib d3d9.lib dwmapi.lib dbghelp.lib crypt32.lib
 }
 macx:!disable-prebuilts {
     !exists($$PWD/../libs/mac) {
@@ -166,6 +166,20 @@ macx {
 }
 
 SOURCES += \
+    backend/foghubaccount.cpp \
+    backend/foghubaccessform.cpp \
+    backend/foghubpreferences.cpp \
+    backend/foghubfavorites.cpp \
+    backend/foghubbookings.cpp \
+    backend/foghubbookingschedule.cpp \
+    backend/foghubhistory.cpp \
+    backend/foghubreview.cpp \
+    backend/foghubrentalterms.cpp \
+    backend/foghubrentalend.cpp \
+    backend/foghubrentalpairing.cpp \
+    backend/foghubtokenstore.cpp \
+    backend/foghubwallet.cpp \
+    backend/qrcodegen/qrcodegen.c \
     backend/nvaddress.cpp \
     backend/nvapp.cpp \
     cli/pair.cpp \
@@ -207,6 +221,20 @@ SOURCES += \
     wm.cpp
 
 HEADERS += \
+    backend/foghubaccount.h \
+    backend/foghubaccessform.h \
+    backend/foghubpreferences.h \
+    backend/foghubfavorites.h \
+    backend/foghubbookings.h \
+    backend/foghubbookingschedule.h \
+    backend/foghubhistory.h \
+    backend/foghubreview.h \
+    backend/foghubrentalterms.h \
+    backend/foghubrentalend.h \
+    backend/foghubrentalpairing.h \
+    backend/foghubtokenstore.h \
+    backend/foghubwallet.h \
+    backend/qrcodegen/qrcodegen.h \
     SDL_compat.h \
     backend/nvaddress.h \
     backend/nvapp.h \

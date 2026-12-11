@@ -1,4 +1,5 @@
 #include "appmodel.h"
+#include "backend/foghubrentalpairing.h"
 
 #include <utility>
 
@@ -9,7 +10,7 @@ AppModel::AppModel(QObject *parent)
             this, &AppModel::handleBoxArtLoaded);
 }
 
-void AppModel::initialize(ComputerManager* computerManager, int computerIndex, bool showHiddenGames)
+void AppModel::initialize(ComputerManager* computerManager, int computerIndex, bool showHiddenGames, bool fogHubRental)
 {
     m_ComputerManager = computerManager;
     connect(m_ComputerManager, &ComputerManager::computerStateChanged,
@@ -19,6 +20,7 @@ void AppModel::initialize(ComputerManager* computerManager, int computerIndex, b
     m_Computer = m_ComputerManager->getComputers().at(computerIndex);
     m_CurrentGameId = m_Computer->currentGameId;
     m_ShowHiddenGames = showHiddenGames;
+    m_FogHubHost = fogHubRental || FogHubRentalPairing::isSavedCloudHost(m_Computer->uuid, m_Computer->serverCert);
 
     updateAppList(m_Computer->appList);
 }
@@ -136,6 +138,13 @@ QVector<NvApp> AppModel::getVisibleApps(const QVector<NvApp>& appList)
     QVector<NvApp> visibleApps;
 
     for (const NvApp& app : appList) {
+        if (m_FogHubHost) {
+            const QString title = app.name.trimmed();
+            if (title.compare(QStringLiteral("Virtual Display"), Qt::CaseInsensitive) == 0 ||
+                    title.compare(QStringLiteral("Virtual Desktop"), Qt::CaseInsensitive) == 0) {
+                continue;
+            }
+        }
         // Don't immediately hide games that were previously visible. This
         // allows users to easily uncheck the "Hide App" checkbox if they
         // check it by mistake.

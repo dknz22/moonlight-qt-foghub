@@ -150,6 +150,19 @@ void ComputerModel::deleteComputer(int computerIndex)
     endRemoveRows();
 }
 
+bool ComputerModel::forgetFogHubHost(const QString& uuid, const QSslCertificate& certificate)
+{
+    for (int i = 0; i < m_Computers.size(); ++i) {
+        auto* host = m_Computers[i];
+        QReadLocker lock(&host->lock);
+        if (host == m_PairingComputer || host->uuid != uuid || host->serverCert != certificate) continue;
+        lock.unlock();
+        deleteComputer(i);
+        return true;
+    }
+    return false;
+}
+
 class DeferredWakeHostTask : public QRunnable
 {
 public:
@@ -218,11 +231,15 @@ void ComputerModel::pairComputer(int computerIndex, QString pin)
 {
     Q_ASSERT(computerIndex >= 0 && computerIndex < m_Computers.count());
 
-    m_ComputerManager->pairHost(m_Computers[computerIndex], pin);
+    m_PairingComputer = m_Computers[computerIndex];
+    m_ComputerManager->pairHost(m_PairingComputer, pin);
 }
 
-void ComputerModel::handlePairingCompleted(NvComputer*, QString error)
+void ComputerModel::handlePairingCompleted(NvComputer* computer, QString error)
 {
+    // FogHub can pair a host without opening this model's local PIN dialog.
+    if (computer != m_PairingComputer) return;
+    m_PairingComputer = nullptr;
     emit pairingCompleted(error.isEmpty() ? QVariant() : error);
 }
 

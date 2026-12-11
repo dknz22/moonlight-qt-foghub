@@ -35,6 +35,7 @@ public:
     virtual QHash<int, QByteArray> roleNames() const override;
 
     Q_INVOKABLE void deleteComputer(int computerIndex);
+    Q_INVOKABLE bool forgetFogHubHost(const QString& uuid, const QSslCertificate& certificate);
 
     Q_INVOKABLE QString generatePinString();
 
@@ -59,5 +60,6 @@ private slots:
 
 private:
     QVector<NvComputer*> m_Computers;
+    NvComputer* m_PairingComputer = nullptr;
     ComputerManager* m_ComputerManager;
 };

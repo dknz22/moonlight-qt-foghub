@@ -64,6 +64,17 @@
 #include "gui/appmodel.h"
 #include "backend/autoupdatechecker.h"
 #include "backend/computermanager.h"
+#include "backend/foghubaccount.h"
+#include "backend/foghubaccessform.h"
+#include "backend/foghubpreferences.h"
+#include "backend/foghubfavorites.h"
+#include "backend/foghubbookings.h"
+#include "backend/foghubhistory.h"
+#include "backend/foghubreview.h"
+#include "backend/foghubrentalterms.h"
+#include "backend/foghubrentalend.h"
+#include "backend/foghubrentalpairing.h"
+#include "backend/foghubwallet.h"
 #include "backend/systemproperties.h"
 #include "streaming/session.h"
 #include "settings/streamingpreferences.h"
@@ -960,6 +971,21 @@ int main(int argc, char *argv[])
 
     // Register our C++ types for QML
     qmlRegisterType<ComputerModel>("ComputerModel", 1, 0, "ComputerModel");
+    qmlRegisterSingletonType<FogHubAccount>("FogHubAccount", 1, 0, "FogHubAccount",
+                                            [](QQmlEngine*, QJSEngine*) -> QObject* {
+        auto* account = new FogHubAccount;
+        FogHubFavorites::attach(account);
+        return account;
+    });
+    qmlRegisterType<FogHubHistory>("FogHubHistory", 1, 0, "FogHubHistory");
+    qmlRegisterType<FogHubAccessForm>("FogHubAccessForm", 1, 0, "FogHubAccessForm");
+    qmlRegisterType<FogHubPreferences>("FogHubPreferences", 1, 0, "FogHubPreferences");
+    qmlRegisterType<FogHubReview>("FogHubReview", 1, 0, "FogHubReview");
+    qmlRegisterType<FogHubBookings>("FogHubBookings", 1, 0, "FogHubBookings");
+    qmlRegisterType<FogHubRentalTerms>("FogHubRentalTerms", 1, 0, "FogHubRentalTerms");
+    qmlRegisterType<FogHubRentalEnd>("FogHubRentalEnd", 1, 0, "FogHubRentalEnd");
+    qmlRegisterType<FogHubRentalPairing>("FogHubRentalPairing", 1, 0, "FogHubRentalPairing");
+    qmlRegisterType<FogHubWallet>("FogHubWallet", 1, 0, "FogHubWallet");
     qmlRegisterType<AppModel>("AppModel", 1, 0, "AppModel");
     qmlRegisterUncreatableType<Session>("Session", 1, 0, "Session", "Session cannot be created from QML");
     qmlRegisterSingletonType<ComputerManager>("ComputerManager", 1, 0,

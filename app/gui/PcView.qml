@@ -83,6 +83,7 @@ CenteredGridView {
     }
 
     Row {
+        id: discoveryStatus
         anchors.centerIn: parent
         spacing: 5
         visible: pcGrid.count === 0
@@ -102,6 +103,16 @@ CenteredGridView {
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
         }
+    }
+
+    FogHubButton {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: discoveryStatus.bottom
+        anchors.topMargin: 12
+        visible: pcGrid.count === 0
+        text: qsTr("Choose a cloud PC")
+        accent: true
+        onClicked: stackView.push("qrc:/gui/FogHubTabs.qml", { currentTab: 1 })
     }
 
     model: computerModel

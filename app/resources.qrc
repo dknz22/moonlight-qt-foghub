@@ -11,8 +11,25 @@
         <file>res/no_app_image.png</file>
         <file>res/settings.svg</file>
         <file>res/arrow_left.svg</file>
-        <file>res/question_mark.svg</file>
         <file>res/moonlight.svg</file>
+        <file>res/foghub.png</file>
+        <file>res/foghub_region.svg</file>
+        <file>res/foghub_calendar.svg</file>
+        <file>res/foghub_bookmark.svg</file>
+        <file>res/foghub_bookmark_saved.svg</file>
+        <file>res/foghub_filters.svg</file>
+        <file>res/foghub_profile_balance.svg</file>
+        <file>res/foghub_profile_history.svg</file>
+        <file>res/foghub_profile_edit.svg</file>
+        <file>res/foghub_profile_bell.svg</file>
+        <file>res/foghub_book.svg</file>
+        <file alias="licenses/qrcodegen.txt">backend/qrcodegen/LICENSE.txt</file>
+        <file>res/foghub_wallet_credit.svg</file>
+        <file>res/foghub_plan_check.svg</file>
+        <file>res/foghub_wallet_session.svg</file>
+        <file>res/foghub_profile_logout.svg</file>
+        <file>res/foghub_profile_refresh.svg</file>
+        <file>res/foghub_profile_user.svg</file>
         <file>res/update.svg</file>
         <file>res/baseline-help_outline-24px.svg</file>
         <file>res/baseline-error_outline-24px.svg</file>
