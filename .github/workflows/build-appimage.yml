@@ -9,6 +9,9 @@ on:
       ci_version:
         required: true
         type: string
+      update_public_key:
+        type: string
+        default: ''
 
 jobs:
   build:
@@ -32,7 +35,7 @@ jobs:
             qml6-module-qtqml-workerscript qml6-module-qtquick-window qml6-module-qtquick python3-pip nasm libgbm-dev libdrm-dev libfreetype-dev libasound2-dev \
             libdbus-1-dev libegl1-mesa-dev libgl1-mesa-dev libgles2-mesa-dev libglu1-mesa-dev libibus-1.0-dev libpulse-dev libudev-dev libx11-dev libxcursor-dev \
             libxext-dev libxi-dev libxinerama-dev libxkbcommon-dev libxrandr-dev libxss-dev libxt-dev libxv-dev libxxf86vm-dev libxcb-dri3-dev libx11-xcb-dev \
-            libxfixes-dev libxtst-dev wayland-protocols libopus-dev libvdpau-dev libgl-dev libpipewire-0.3-dev liburing-dev vulkan-sdk cmake
+            libxfixes-dev libxtst-dev wayland-protocols libopus-dev libvdpau-dev libgl-dev libpipewire-0.3-dev liburing-dev vulkan-sdk cmake xvfb xauth
           sudo pip3 install meson
           mkdir -p dep_root/{bin,include,lib}
           echo "DEP_ROOT=$PWD/dep_root" >> "${GITHUB_ENV}"
@@ -152,9 +155,22 @@ jobs:
           chmod +x linuxdeploy*.AppImage
 
       - name: Build Binaries
+        env:
+          FOGHUB_APPIMAGE_PUBLIC_KEY: ${{ inputs.update_public_key }}
         run: |
           sudo ldconfig
           scripts/build-appimage.sh
+
+      - name: Verify the release AppImage version and embedded key
+        if: inputs.update_public_key != ''
+        env:
+          PUBLIC_KEY: ${{ inputs.update_public_key }}
+        run: |
+          image="build/installer-release/Moonlight-$CI_VERSION-x86_64.AppImage"
+          "$image" --appimage-extract usr/bin/update-public.pem
+          printf '%s' "$PUBLIC_KEY" | base64 -d | cmp - squashfs-root/usr/bin/update-public.pem
+          xvfb-run -a "$image" --appimage-extract-and-run --version > version.txt
+          test "$(awk 'END {print $NF}' version.txt)" = "$CI_VERSION"
 
       - name: Upload Binaries
         uses: actions/upload-artifact@v6

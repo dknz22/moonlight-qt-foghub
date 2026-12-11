@@ -611,6 +611,14 @@ VERSION = "$$cat(version.txt)"
 
 HEADERS += backend/foghubupdater.h
 SOURCES += backend/foghubupdater.cpp
+linux:contains(QT_ARCH, x86_64):contains(DEFINES, APP_IMAGE) {
+    FOGHUB_PUBLIC_KEY = $$(FOGHUB_APPIMAGE_PUBLIC_KEY)
+    !isEmpty(FOGHUB_PUBLIC_KEY) {
+        DEFINES += FOGHUB_APPIMAGE_UPDATER
+        VERSION = $$(CI_VERSION)
+        isEmpty(VERSION): error("Set CI_VERSION for the signed AppImage channel")
+    }
+}
 FOGHUB_SDK = $$(FOGHUB_VELOPACK_SDK)
 win32:contains(QT_ARCH, x86_64):!isEmpty(FOGHUB_SDK) {
     INCLUDEPATH += "$$FOGHUB_SDK/include"

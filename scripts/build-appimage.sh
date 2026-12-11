@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 BUILD_CONFIG="release"
 
 fail()
@@ -59,6 +60,12 @@ pushd $BUILD_FOLDER
 make install || fail "Make install failed!"
 popd
 
+if [ -n "$FOGHUB_APPIMAGE_PUBLIC_KEY" ]; then
+  [[ $(uname -m) == x86_64 && $CI_VERSION =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || fail "Expected a stable x86_64 AppImage version"
+  printf '%s' "$FOGHUB_APPIMAGE_PUBLIC_KEY" | base64 -d > "$DEPLOY_FOLDER/usr/bin/update-public.pem" || fail "Invalid update key"
+  openssl pkey -pubin -in "$DEPLOY_FOLDER/usr/bin/update-public.pem" -noout || fail "Invalid update key"
+fi
+
 export QML_SOURCES_PATHS=$SOURCE_ROOT/app/gui
 export QMAKE=qmake6
 
@@ -109,14 +116,25 @@ cat > $APP_RUN <<'APPRUN_EOF'
 # or one too old to link), we make the staged build-environment copy visible
 # via LD_LIBRARY_PATH, matching the pre-existing bundled behavior.
 APPDIR="${APPDIR:-$(dirname "$(readlink -f "$0")")}"
-LIBVA_FALLBACK="$APPDIR/opt/libva-fallback"
+run_client() {
+    local LIBVA_FALLBACK="$APPDIR/opt/libva-fallback"
 
-if [ -d "$LIBVA_FALLBACK" ] && ! "$LIBVA_FALLBACK/libva-probe" 2>/dev/null; then
-    export LD_LIBRARY_PATH="$LIBVA_FALLBACK${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    export VAAPI_USE_FALLBACK_PATHS=1
+    if [ -d "$LIBVA_FALLBACK" ] && ! "$LIBVA_FALLBACK/libva-probe" 2>/dev/null; then
+        export LD_LIBRARY_PATH="$LIBVA_FALLBACK${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export VAAPI_USE_FALLBACK_PATHS=1
+    fi
+    exec "$APPDIR/usr/bin/moonlight" "$@"
+}
+
+if [[ -f "$APPDIR/usr/bin/update-public.pem" && -x "$APPIMAGE" ]]; then
+    (run_client "$@")
+    status=$?
+    if [[ $status == 81 ]]; then
+        exec "$APPIMAGE" "$@"
+    fi
+    exit "$status"
 fi
-
-exec "$APPDIR/usr/bin/moonlight" "$@"
+run_client "$@"
 APPRUN_EOF
 chmod +x $APP_RUN
 

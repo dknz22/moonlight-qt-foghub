@@ -33,8 +33,8 @@ AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
 
 void AutoUpdateChecker::start()
 {
-#if defined(Q_OS_WIN) && defined(Q_PROCESSOR_X86_64)
-    // FogHub installers use the signed channel. Development copies stay portable.
+#if (defined(Q_OS_WIN) && defined(Q_PROCESSOR_X86_64)) || defined(FOGHUB_APPIMAGE_UPDATER)
+    // FogHub releases have their own signed feed.
     return;
 #endif
     if (!m_Nam) {

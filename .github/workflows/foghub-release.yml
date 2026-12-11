@@ -1,4 +1,4 @@
-name: FogHub Windows x64 release
+name: FogHub Windows and Linux x64 release
 on:
   push:
     tags: ['v*.*.*']
@@ -10,6 +10,9 @@ jobs:
   package:
     runs-on: windows-2025
     environment: foghub-release
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      public_key: ${{ steps.sign.outputs.public_key }}
     permissions:
       contents: read
       id-token: write
@@ -19,12 +22,14 @@ jobs:
           submodules: recursive
           persist-credentials: false
       - name: Validate stable tag
+        id: tag
         shell: pwsh
         run: |
           if ($env:GITHUB_REF_NAME -cnotmatch '^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$') { throw 'Expected vX.Y.Z' }
           $version = $Matches[1]
           if ($version.Split('.') | Where-Object { [long]$_ -gt 65535 }) { throw 'Version exceeds Windows version fields' }
           "FOGHUB_VERSION=$version" >> $env:GITHUB_ENV
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
@@ -59,6 +64,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Sign release feed and package installer
+        id: sign
         shell: pwsh
         env:
           PRIVATE_KEY: ${{ secrets.FOGHUB_UPDATE_PRIVATE_KEY }}
@@ -69,6 +75,9 @@ jobs:
           try {
             [IO.File]::WriteAllText($key, $env:PRIVATE_KEY)
             Remove-Item Env:PRIVATE_KEY
+            openssl pkey -in $key -pubout -out "$key.pub"
+            if ($LASTEXITCODE) { throw 'Public key export failed' }
+            "public_key=$([Convert]::ToBase64String([IO.File]::ReadAllBytes("$key.pub")))" >> $env:GITHUB_OUTPUT
             if ($env:SIGNING_METADATA) {
               $env:VPK_AZURE_TRUSTED_SIGN_FILE = Join-Path $env:RUNNER_TEMP 'signing.json'
               $env:SIGNING_METADATA | Set-Content $env:VPK_AZURE_TRUSTED_SIGN_FILE
@@ -85,15 +94,54 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  draft:
+  appimage:
     needs: package
+    uses: ./.github/workflows/build-appimage.yml
+    with:
+      ci_version: ${{ needs.package.outputs.version }}
+      update_public_key: ${{ needs.package.outputs.public_key }}
+
+  sign-linux:
+    needs: [package, appimage]
+    runs-on: ubuntu-latest
+    environment: foghub-release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          name: Moonlight-LinuxAppImage-${{ needs.package.outputs.version }}
+          path: image
+      - name: Sign Linux update
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          PRIVATE_KEY: ${{ secrets.FOGHUB_UPDATE_PRIVATE_KEY }}
+          PUBLIC_KEY: ${{ needs.package.outputs.public_key }}
+        run: |
+          mkdir release
+          image="release/FoghubCloudPlay-$VERSION-linux-x64.AppImage"
+          mv "image/Moonlight-$VERSION-x86_64.AppImage" "$image"
+          chmod +x "$image"
+          printf '%s' "$PUBLIC_KEY" | base64 -d > update-public.pem
+          python3 scripts/sign-appimage.py "$VERSION" "$image" update-public.pem
+      - uses: actions/upload-artifact@v6
+        with:
+          name: foghub-linux-x64
+          path: release/*
+          if-no-files-found: error
+          compression-level: 0
+
+  draft:
+    needs: [package, sign-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v6
         with:
-          name: foghub-win-x64
+          pattern: foghub-*-x64
+          merge-multiple: true
           path: release
       - name: Create draft with all release assets
         env:

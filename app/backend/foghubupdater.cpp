@@ -14,18 +14,36 @@
 #ifdef FOGHUB_UPDATER
 #include <Velopack.hpp>
 #include <windows.h>
+#elif defined(FOGHUB_APPIMAGE_UPDATER)
+#include <QFileInfo>
+#include <sys/file.h>
+#include <sys/stat.h>
+#endif
+#if defined(FOGHUB_UPDATER) || defined(FOGHUB_APPIMAGE_UPDATER)
 #include <openssl/pem.h>
 #include "streaming/session.h"
 #endif
 
 namespace {
 QString packageId;
+#ifdef FOGHUB_APPIMAGE_UPDATER
+const QString channel = QStringLiteral("linux-x64");
+const QString packageSuffix = QStringLiteral(".AppImage");
+QFile runningImage;
+#else
 const QString channel = QStringLiteral("win-x64");
+const QString packageSuffix = QStringLiteral("-full.nupkg");
+#endif
 const int manifestLimit = 256 * 1024;
 QString packagePath(const QString& name)
 {
+#ifdef FOGHUB_APPIMAGE_UPDATER
+    Q_UNUSED(name)
+    return runningImage.fileName();
+#else
     // Velopack Windows installations keep packages next to the current directory.
     return QDir(QCoreApplication::applicationDirPath() + "/../packages").filePath(name);
+#endif
 }
 
 QUrl releaseFile(const QString& name, const QString& version = {})
@@ -54,6 +72,8 @@ void enterInstance()
         ExitProcess(0); // A verified update is already shutting down the client.
 }
 
+#endif
+#if defined(FOGHUB_UPDATER) || defined(FOGHUB_APPIMAGE_UPDATER)
 bool authentic(const QByteArray& payload, const QByteArray& signature)
 {
     QFile file(QCoreApplication::applicationDirPath() + "/update-public.pem");
@@ -91,6 +111,15 @@ void FogHubUpdater::initialize()
     } catch (const std::exception& e) {
         qInfo() << "Velopack installation unavailable:" << e.what();
     }
+#elif defined(FOGHUB_APPIMAGE_UPDATER)
+    const QString image = qEnvironmentVariable("APPIMAGE");
+    const QString mount = qEnvironmentVariable("APPDIR");
+    if (!QDir::isAbsolutePath(image) || !QDir::isAbsolutePath(mount) ||
+        QFileInfo("/proc/self/exe").canonicalFilePath() != QFileInfo(mount + "/usr/bin/moonlight").canonicalFilePath())
+        return;
+    runningImage.setFileName(image);
+    if (runningImage.open(QIODevice::ReadOnly) && flock(runningImage.handle(), LOCK_SH) == 0)
+        packageId = QStringLiteral("FoghubCloudPlay");
 #endif
 }
 
@@ -134,7 +163,7 @@ void FogHubUpdater::check()
 
 void FogHubUpdater::readManifest(const QByteArray& data)
 {
-#ifdef FOGHUB_UPDATER
+#if defined(FOGHUB_UPDATER) || defined(FOGHUB_APPIMAGE_UPDATER)
     const auto envelope = QJsonDocument::fromJson(data).object();
     const auto payload = QByteArray::fromBase64(envelope["feed"].toString().toLatin1());
     const auto signature = QByteArray::fromBase64(envelope["signature"].toString().toLatin1());
@@ -154,7 +183,7 @@ void FogHubUpdater::readManifest(const QByteArray& data)
         const auto hash = asset["SHA256"].toString();
         const auto size = asset["Size"].toVariant().toLongLong();
         if (asset["PackageId"].toString() != packageId || asset["Type"].toString() != "Full" ||
-            !stable.match(version).hasMatch() || name != packageId + "-" + version + "-" + channel + "-full.nupkg" ||
+            !stable.match(version).hasMatch() || name != packageId + "-" + version + "-" + channel + packageSuffix ||
             !sha256.match(hash).hasMatch() || size <= 0) continue;
         const auto candidate = QVersionNumber::fromString(version);
         if (candidate <= best) continue;
@@ -172,7 +201,7 @@ void FogHubUpdater::readManifest(const QByteArray& data)
 
 void FogHubUpdater::consume(QNetworkReply* reply)
 {
-    while (reply->bytesAvailable() && m_Output) {
+    while (reply->bytesAvailable() > 0 && m_Output) {
         const auto bytes = reply->read(128 * 1024);
         if (bytes.isEmpty() || bytes.size() > m_Size - m_Output->pos() ||
             m_Output->write(bytes) != bytes.size()) {
@@ -206,10 +235,16 @@ void FogHubUpdater::download()
     connect(reply, &QIODevice::readyRead, this, [this, reply] { consume(reply); });
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         consume(reply);
-        const bool ok = reply->error() == QNetworkReply::NoError && m_Output &&
-                        m_Output->pos() == m_Size && m_Hash.result() == m_Digest && m_Output->commit();
-        if (!ok) qWarning() << "FogHub update download or verification failed:" << reply->error();
+        bool ok = reply->error() == QNetworkReply::NoError && m_Output &&
+                  m_Output->pos() == m_Size && m_Hash.result() == m_Digest;
+#ifdef FOGHUB_APPIMAGE_UPDATER
+        // Keep the verified temporary file private until apply can safely replace the image.
+        if (!ok) m_Output.reset();
+#else
+        ok = ok && m_Output->commit();
         m_Output.reset();
+#endif
+        if (!ok) qWarning() << "FogHub update download or verification failed:" << reply->error();
         reply->deleteLater();
         setState(ok ? Ready : Failed);
     });
@@ -249,5 +284,28 @@ void FogHubUpdater::apply()
         enterInstance();
         setState(Failed);
     }
+#elif defined(FOGHUB_APPIMAGE_UPDATER)
+    if (m_State != Ready || Session::get() != nullptr) return;
+    const int fd = runningImage.handle();
+    if (flock(fd, LOCK_EX | LOCK_NB) < 0) {
+        // Linux may release the shared lock during an unsuccessful upgrade.
+        flock(fd, LOCK_SH);
+        return;
+    }
+    struct stat original{}, current{};
+    const auto path = QFile::encodeName(runningImage.fileName());
+    if (fstat(fd, &original) != 0 || lstat(path.constData(), &current) != 0 ||
+        original.st_dev != current.st_dev || original.st_ino != current.st_ino ||
+        fchmod(m_Output->handle(), original.st_mode & 0777) != 0 || !m_Output->commit()) {
+        m_Output.reset();
+        flock(fd, LOCK_SH);
+        setState(Failed);
+        return;
+    }
+    m_Output.reset();
+    QSettings().sync();
+    setState(Applying);
+    // AppRun relaunches the same path after Qt and the session have shut down.
+    QCoreApplication::exit(81);
 #endif
 }

@@ -1,4 +1,4 @@
-# Выпуск Foghub Cloud Play для Windows x64
+# Выпуск Foghub Cloud Play для Windows x64 и Linux x86_64
 
 Пользователь скачивает `FoghubCloudPlay-Setup.exe`. Velopack устанавливает клиент в профиль Windows, создаёт ярлыки на рабочем столе и в меню «Пуск». В комплект входят библиотеки клиента, VC Runtime, Qt и модули QML. [Постоянная ссылка после публикации первого стабильного релиза](https://github.com/dknz22/moonlight-qt-foghub/releases/latest/download/FoghubCloudPlay-Setup.exe)
 
@@ -22,10 +22,14 @@ Remove-Variable key, encrypted
 ## Следующая версия
 
 1. Включите изменения в коммит, который хотите выпустить. Создайте и отправьте тег, например `git tag -a v1.2.1 -m "Foghub Cloud Play 1.2.1"` и `git push origin v1.2.1`.
-2. Дождитесь окончания **FogHub Windows x64 release**. Workflow собирает зафиксированные подмодули, формирует Setup и полный nupkg, подписывает манифест и прикладывает все выходные файлы к черновику. Тег задаёт версию ресурса Windows, установленного клиента и пакета. [Workflow выпуска](.github/workflows/foghub-release.yml)
-3. Откройте черновик. Проверьте тег, описание, наличие `FoghubCloudPlay-Setup.exe`, полного пакета `*-win-x64-full.nupkg` и `signed-win-x64.json`. Опубликуйте стабильный релиз как **Latest** с выключенным **Pre-release**. В приватном окне браузера проверьте скачивание Setup и пакета без входа. Установленные клиенты запросят манифест при запуске и затем раз в четыре часа.
+2. Дождитесь окончания **FogHub Windows and Linux x64 release**. Workflow собирает обе платформы из одного тега с зафиксированными подмодулями. В AppImage попадает открытый ключ. Подпись манифеста выполняется в отдельном задании. [Workflow выпуска](.github/workflows/foghub-release.yml)
+3. Проверьте в черновике Setup, полный пакет `*-win-x64-full.nupkg`, `FoghubCloudPlay-X.Y.Z-linux-x64.AppImage` и оба манифеста, `signed-win-x64.json` и `signed-linux-x64.json`. Опубликуйте стабильный релиз как **Latest** с выключенным **Pre-release**. Проверьте скачивание файлов без входа. Клиенты запросят свой манифест при запуске и затем раз в четыре часа.
 
-Клиент читает подписанный манифест через `releases/latest/download`, а полный пакет берёт из конкретного тега `vX.Y.Z`. Канал `win-x64` связан с подписью и именем пакета. Адреса собраны в `releaseFile()`. Изменение хостинга касается этой функции. Для следующей платформы потребуется отдельный канал в том же релизе. [Клиент обновлений](app/backend/foghubupdater.cpp) · [Прямые ссылки GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+Клиент читает подписанный манифест через `releases/latest/download`, а полный пакет берёт из конкретного тега `vX.Y.Z`. Имя канала входит в подпись и имя пакета. [Клиент обновлений](app/backend/foghubupdater.cpp) · [Прямые ссылки GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
+
+## Установка на Linux
+
+Первый релизный AppImage со встроенным обновлением нужно скачать вручную. Сохраните его в своей папке, разрешите запуск через свойства файла или `chmod +x` и откройте. Для следующих версий нажмите «Обновить» в клиенте. Во время загрузки рядом с AppImage должно хватать места на полный новый образ. Ошибка загрузки или проверки оставляет текущий образ доступным. Успешное обновление сохраняет путь, права запуска и расположение настроек.
 
 ## Переход с portable
 

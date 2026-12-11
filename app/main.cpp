@@ -466,13 +466,16 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("moonlight-stream.com");
     QCoreApplication::setApplicationName("Moonlight");
 
+#ifdef Q_OS_WIN
     if (FogHubUpdater::installed()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, FogHubUpdater::profileRoot());
         QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, FogHubUpdater::profileRoot());
         Path::initialize(false);
     }
-    else if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
+    else
+#endif
+    if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::currentPath());
         QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, QDir::currentPath());
