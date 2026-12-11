@@ -3,7 +3,7 @@ import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
 import FogHubAccount 1.0 as Backend
 
-FogHubPage {
+FogHubHistoryPage {
     id: page
     objectName: qsTr("Profile")
     readonly property var account: Backend.FogHubAccount
@@ -17,6 +17,8 @@ FogHubPage {
     property bool attempted: false
     property bool editing: false
     property Item profileEntry: balance
+    readonly property bool sideBySide: signedIn && desktopBodyWidth >= 820
+    readonly property Item historyEntry: recent.item ? recent.item.historyButton : null
     property Item loginEntry: username.field
     entryFocus: signingIn ? loginEntry : verifying ? code.field : signedIn ? profileEntry : restoring && account.busy ? scroll :
                 (actions.itemAt(0) || scroll)
@@ -134,8 +136,17 @@ FogHubPage {
             id: form
             y: page.gutter
             anchors.horizontalCenter: parent.horizontalCenter
-            width: Math.min(page.signedIn ? 560 : 460, page.bodyWidth)
+            width: page.signedIn ? page.desktopBodyWidth : Math.min(460, page.bodyWidth)
             spacing: 16
+            Text {
+                Layout.fillWidth: true
+                Layout.bottomMargin: page.sideBySide ? 8 : 0
+                visible: page.signedIn
+                text: qsTr("Profile")
+                color: "#FFFFFF"
+                font.pixelSize: page.width < 600 ? 26 : 31
+                font.weight: Font.Bold
+            }
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 12
@@ -211,115 +222,6 @@ FogHubPage {
                 nextField: submitButton
             }
 
-            AbstractButton {
-                id: balance
-                Layout.fillWidth: true
-                Layout.preferredHeight: balanceText.implicitHeight + 36
-                visible: page.signedIn
-                text: qsTr("Balance")
-                hoverEnabled: true
-                activeFocusOnTab: true
-                Accessible.name: text + " " + amount.text
-                onClicked: {
-                    page.profileEntry = balance
-                    stackView.push("qrc:/gui/FogHubBalance.qml", {account: account})
-                }
-                onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
-                KeyNavigation.down: historyButton
-                background: Image {
-                    source: "../res/foghub_profile_balance.svg"
-                    fillMode: Image.Stretch
-                    sourceSize.width: Math.max(1, Math.round(width))
-                    sourceSize.height: Math.max(1, Math.round(height))
-                    Rectangle {
-                        anchors.fill: parent
-                        color: "transparent"
-                        radius: 10
-                        border.color: "#83EACE"
-                        border.width: balance.activeFocus ? 2 : balance.hovered ? 1 : 0
-                    }
-                }
-                Column {
-                    id: balanceText
-                    x: 20
-                    width: Math.max(0, parent.width - 72)
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
-                    Text {
-                        text: balance.text
-                        color: "#83EACE"
-                        font.pixelSize: 16
-                    }
-                    Text {
-                        id: amount
-                        width: parent.width
-                        text: qsTr("%1 ₽").arg((Number(account.balanceKopecks) / 100).toLocaleString(
-                                                   Qt.locale(), 'f', account.balanceKopecks % 100 ? 2 : 0))
-                        color: "#FFFFFF"
-                        font.pixelSize: page.width < 600 ? 32 : 39
-                        font.weight: Font.DemiBold
-                        wrapMode: Text.Wrap
-                    }
-                }
-                Text {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 20
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "›"
-                    font.pixelSize: 28
-                    color: "#FFFFFF"
-                    Accessible.ignored: true
-                }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: links.implicitHeight
-                visible: page.signedIn
-                radius: 10
-                color: "#282B31"
-                ColumnLayout {
-                    id: links
-                    width: parent.width
-                    spacing: 0
-                    FogHubProfileLink {
-                        id: historyButton
-                        text: qsTr("Session history")
-                        leadingIcon: "../res/foghub_profile_history.svg"
-                        onClicked: {
-                            page.profileEntry = historyButton
-                            stackView.push("qrc:/gui/FogHubHistory.qml", {account: account})
-                        }
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                        KeyNavigation.up: balance
-                        KeyNavigation.down: editProfile
-                    }
-                    FogHubProfileLink {
-                        id: editProfile
-                        objectName: "profileLink_profile"
-                        text: qsTr("Edit profile")
-                        leadingIcon: "../res/foghub_profile_edit.svg"
-                        onClicked: page.openForm(this, "profile")
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                        KeyNavigation.up: historyButton
-                        KeyNavigation.down: notifications
-                    }
-                    FogHubProfileLink {
-                        id: notifications
-                        objectName: "profileLink_notifications"
-                        divider: false
-                        text: qsTr("Notifications")
-                        leadingIcon: "../res/foghub_profile_bell.svg"
-                        onClicked: page.openForm(this, "notifications")
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                        KeyNavigation.up: editProfile
-                        KeyNavigation.down: actions.itemAt(0)
-                    }
-                }
-            }
-
             RowLayout {
                 Layout.fillWidth: true
                 visible: page.restoring && account.busy
@@ -387,55 +289,203 @@ FogHubPage {
                 KeyNavigation.up: submitButton
             }
 
-            ColumnLayout {
+            GridLayout {
                 Layout.fillWidth: true
                 visible: page.signedIn || page.restoring
-                spacing: 2
-                Repeater {
-                    id: actions
-                    model: 2
-                    FogHubButton {
-                        id: action
+                columns: page.sideBySide ? 2 : 1
+                rowSpacing: 16
+                columnSpacing: 24
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignTop
+                    Layout.minimumWidth: 0
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: page.sideBySide ? (form.width - 24) * 0.35 : form.width
+                    spacing: 16
+                    Keys.onRightPressed: function(event) {
+                        if (page.sideBySide && page.historyEntry) page.historyEntry.forceActiveFocus(Qt.TabFocusReason)
+                        else event.accepted = false
+                    }
+                    AbstractButton {
+                        id: balance
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 48
-                        visible: index === 1 || !page.restoring || !account.busy
-                        enabled: index === 1 || !account.busy
-                        opacity: enabled ? 1 : 0.65
-                        text: index === 1 ? qsTr("Sign out on this device") :
-                              page.restoring ? qsTr("Try again") :
-                              account.busy ? qsTr("Refreshing profile…") : qsTr("Refresh profile")
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                        Layout.preferredHeight: balanceText.implicitHeight + 36
+                        visible: page.signedIn
+                        text: qsTr("Balance")
+                        hoverEnabled: true
+                        activeFocusOnTab: true
+                        Accessible.name: text + " " + amount.text
                         onClicked: {
-                            if (index === 0) account.refresh()
-                            else account.logout()
+                            page.profileEntry = balance
+                            stackView.push("qrc:/gui/FogHubBalance.qml", {account: account})
                         }
-                        KeyNavigation.up: index === 1 ? actions.itemAt(0) : page.signedIn ? notifications : null
-                        KeyNavigation.down: index === 0 ? actions.itemAt(1) : null
-                        background: Rectangle {
-                            radius: 8
-                            color: action.hovered || action.activeFocus ? "#282B31" : "transparent"
-                            border.color: "#83EACE"
-                            border.width: action.activeFocus ? 2 : 0
+                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                        Keys.onReturnPressed: clicked()
+                        Keys.onEnterPressed: clicked()
+                        KeyNavigation.down: editProfile
+                        background: Image {
+                            source: "../res/foghub_profile_balance.svg"
+                            fillMode: Image.Stretch
+                            sourceSize.width: Math.max(1, Math.round(width))
+                            sourceSize.height: Math.max(1, Math.round(height))
+                            Rectangle {
+                                anchors.fill: parent
+                                color: "transparent"
+                                radius: 10
+                                border.color: "#83EACE"
+                                border.width: balance.activeFocus ? 2 : balance.hovered ? 1 : 0
+                            }
                         }
-                        contentItem: RowLayout {
-                            spacing: 12
-                            Image {
-                                Layout.leftMargin: 12
-                                Layout.preferredWidth: 22
-                                Layout.preferredHeight: 22
-                                source: index === 0 ? "../res/foghub_profile_refresh.svg" : "../res/foghub_profile_logout.svg"
+                        Column {
+                            id: balanceText
+                            x: 20
+                            width: Math.max(0, parent.width - 72)
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 3
+                            Text {
+                                text: balance.text
+                                color: "#83EACE"
+                                font.pixelSize: 16
                             }
                             Text {
-                                Layout.fillWidth: true
-                                Layout.rightMargin: 12
-                                text: action.text
-                                font.pixelSize: 16
-                                font.weight: Font.Medium
+                                id: amount
+                                width: parent.width
+                                text: qsTr("%1 ₽").arg((Number(account.balanceKopecks) / 100).toLocaleString(
+                                                           Qt.locale(), 'f', account.balanceKopecks % 100 ? 2 : 0))
                                 color: "#FFFFFF"
+                                font.pixelSize: page.width < 600 ? 32 : 39
+                                font.weight: Font.DemiBold
                                 wrapMode: Text.Wrap
                             }
                         }
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 20
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "›"
+                            font.pixelSize: 28
+                            color: "#FFFFFF"
+                            Accessible.ignored: true
+                        }
                     }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: links.implicitHeight
+                        radius: 10
+                        color: page.signedIn ? "#282B31" : "transparent"
+                        ColumnLayout {
+                            id: links
+                            width: parent.width
+                            spacing: 0
+                            FogHubProfileLink {
+                                visible: page.signedIn
+                                id: editProfile
+                                objectName: "profileLink_profile"
+                                text: qsTr("Edit profile")
+                                leadingIcon: "../res/foghub_profile_edit.svg"
+                                onClicked: page.openForm(this, "profile")
+                                onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                KeyNavigation.up: balance
+                                KeyNavigation.down: notifications
+                            }
+                            FogHubProfileLink {
+                                visible: page.signedIn
+                                id: notifications
+                                objectName: "profileLink_notifications"
+                                text: qsTr("Notifications")
+                                leadingIcon: "../res/foghub_profile_bell.svg"
+                                onClicked: page.openForm(this, "notifications")
+                                onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                KeyNavigation.up: editProfile
+                                KeyNavigation.down: actions.itemAt(0)
+                            }
+                            Repeater {
+                                id: actions
+                                model: 2
+                                FogHubButton {
+                                    id: action
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Math.max(50, contentItem.implicitHeight + 20)
+                                    visible: index === 1 || !page.restoring || !account.busy
+                                    enabled: index === 1 || !account.busy
+                                    opacity: enabled ? 1 : 0.65
+                                    text: index === 1 ? qsTr("Sign out on this device") :
+                                          page.restoring ? qsTr("Try again") :
+                                          account.busy ? qsTr("Refreshing profile…") : qsTr("Refresh profile")
+                                    onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                    onClicked: {
+                                        if (index === 0) {
+                                            account.refresh()
+                                            if (recent.item) recent.item.refresh()
+                                        } else account.logout()
+                                    }
+                                    KeyNavigation.up: index === 1 ? actions.itemAt(0) : page.signedIn ? notifications : null
+                                    KeyNavigation.down: index === 0 ? actions.itemAt(1) : !page.sideBySide ? page.historyEntry : null
+                                    background: Rectangle {
+                                        radius: 8
+                                        color: action.hovered || action.activeFocus ? "#282B31" : "transparent"
+                                        border.color: "#83EACE"
+                                        border.width: action.activeFocus ? 2 : 0
+                                        Rectangle {
+                                            visible: page.signedIn && index === 0 && !action.activeFocus
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            height: 1
+                                            color: "#50545C"
+                                        }
+                                    }
+                                    contentItem: RowLayout {
+                                        spacing: 12
+                                        Image {
+                                            Layout.leftMargin: 12
+                                            Layout.preferredWidth: 22
+                                            Layout.preferredHeight: 22
+                                            source: index === 0 ? "../res/foghub_profile_refresh.svg" : "../res/foghub_profile_logout.svg"
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.rightMargin: 12
+                                            text: action.text
+                                            font.pixelSize: 16
+                                            font.weight: Font.Medium
+                                            color: "#FFFFFF"
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Loader {
+                    id: recent
+                    Layout.alignment: Qt.AlignTop
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: page.sideBySide ? (form.width - 24) * 0.65 : form.width
+                    active: page.signedIn && !page.returnAfterSignIn
+                    visible: active
+                    source: "FogHubRecentSessions.qml"
+                    onLoaded: {
+                        item.formatter = page
+                        item.account = page.account
+                    }
+                    Connections {
+                        target: recent.item
+                        function onHistoryRequested() {
+                            page.profileEntry = page.historyEntry
+                            stackView.push("qrc:/gui/FogHubHistory.qml", {account: page.account})
+                        }
+                    }
+                    onActiveFocusChanged: if (activeFocus) scroll.reveal(page.historyEntry)
+                    Keys.onLeftPressed: function(event) {
+                        if (page.sideBySide) balance.forceActiveFocus(Qt.TabFocusReason)
+                        else event.accepted = false
+                    }
+                    KeyNavigation.up: !page.sideBySide ? actions.itemAt(1) : null
                 }
             }
         }

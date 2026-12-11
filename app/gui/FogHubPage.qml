@@ -5,8 +5,9 @@ import QtQuick.Controls.Material 2.2
 FocusScope {
     id: page
     readonly property bool fogHubPage: true
-    readonly property int gutter: width < 640 ? 16 : 32
-    readonly property real bodyWidth: Math.max(0, Math.min(1400, width - gutter * 2))
+    readonly property int gutter: width < 640 ? 16 : width < 1440 ? 32 : 48
+    readonly property real desktopBodyWidth: Math.max(0, width - gutter * 2)
+    readonly property real bodyWidth: Math.min(1400, desktopBodyWidth)
     property Item entryFocus
     readonly property string accessDeniedMessage: qsTr("FogHub denied access to this data.")
 

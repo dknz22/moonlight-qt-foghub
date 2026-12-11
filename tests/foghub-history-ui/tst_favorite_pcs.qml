@@ -101,6 +101,8 @@ Item {
                     else done(null, harness.results(publicPcs, params.query))
                 } else if (kind === "game") {
                     done(null, {id:params.id, name:"Selected game", genre:"Strategy", image:"", count:45})
+                } else if (kind === "library") {
+                    done(null, {pc: pc(params.id), games: []})
                 } else fail("Unexpected catalog read " + kind)
                 return {abort: function() {}}
             }
@@ -121,7 +123,10 @@ Item {
             else keyClick(Qt.Key_Return)
             tryCompare(browser, "busy", false)
         }
-        function dimensions() {return [{tag: "wide", width: 900, mouse: true},{tag:"narrow",width:360,mouse:false}]}
+        function dimensions() {
+            return [{tag: "wide", width: 1440, mouse: true}, {tag: "medium", width: 900, mouse: true},
+                    {tag: "narrow", width: 360, mouse: false}]
+        }
         function openPage(data, game) {
             harness.Window.window.width = harness.width = data.width
             harness.Window.window.height = harness.height = 630
@@ -133,6 +138,74 @@ Item {
         function back() {
             keyClick(Qt.Key_Escape)
             tryCompare(browser,"busy",false)
+        }
+        function test_responsiveCatalog() {
+            var page = openPage({width: 1440}, 0)
+            var all = at(page, "pcsAll"), search = at(page, "pcsSearch"), refresh = at(page, "pcsRefresh")
+            var list = at(page, "pcsList")
+            var centerY = function(item) { return item.mapToItem(page, 0, item.height / 2).y }
+            tryVerify(function() { return Math.abs(centerY(all) - centerY(search)) < 1 })
+            fuzzyCompare(centerY(refresh), centerY(search), 1)
+            var header = at(page, "pcsColumnHeaders")
+            verify(header.visible && list.width >= page.width - 128)
+            var regionHeader = at(header, "pcColumn0"), row = at(list, "pcsRow1")
+            var region = at(row, "pcColumn0")
+            compare(region.text, "Synthetic region")
+            var originX = function(item) { return item.mapToItem(page, 0, 0).x }
+            tryVerify(function() { return Math.abs(originX(regionHeader) - originX(region)) < 1 })
+            for (var i = 1; i < 6; ++i)
+                fuzzyCompare(originX(at(header, "pcColumn" + i)), originX(at(row, "pcColumn" + i)), 1)
+            var favorite = at(page, "pcsFavorites")
+            favorite.forceActiveFocus(Qt.TabFocusReason)
+            keyClick(Qt.Key_Tab)
+            tryCompare(search, "activeFocus", true)
+            keyClick(Qt.Key_Right)
+            tryCompare(at(page, "pcsRegion"), "activeFocus", true)
+            keyClick(Qt.Key_Right)
+            tryCompare(at(page, "pcsFilters"), "activeFocus", true)
+            keyClick(Qt.Key_Right)
+            tryCompare(refresh, "activeFocus", true)
+            keyClick(Qt.Key_Down)
+            tryCompare(list, "activeFocus", true)
+            keyClick(Qt.Key_Down)
+            var selection = list.currentIndex
+            harness.Window.window.width = harness.width = 360
+            tryCompare(header, "visible", false)
+            tryVerify(function() { return centerY(all) < centerY(search) })
+            compare(list.currentIndex, selection)
+            verify(list.activeFocus)
+        }
+        function test_libraryReturn_data() { return dimensions() }
+        function test_libraryReturn(data) {
+            var page = openPage(data, 23)
+            var search = at(page, "pcsSearch"), list = at(page, "pcsList")
+            press(at(page, "pcsFavorites"), data.mouse)
+            search.text = "Fog"
+            tryCompare(book, "listQuery", "Fog")
+            page.applyFilters({regionId: 4, maxPing: null, maxPrice: null, minRating: 3, order: "price"})
+            list.enter()
+            list.currentIndex = 22
+            list.positionViewAtIndex(21, GridView.Beginning)
+            list.contentY += 6
+            var before = list.capturePosition(page.idAt)
+            if (data.mouse) {
+                waitForRendering(harness)
+                mouseClick(list.currentItem, 40, list.currentItem.height / 2)
+            } else keyClick(Qt.Key_Return)
+            tryCompare(browser, "depth", 2)
+            tryCompare(browser, "busy", false)
+            compare(browser.currentItem.pcId, before.selectedId)
+            compare(browser.currentItem.gameId, 23)
+            back()
+            verify(list.activeFocus && page.favoritesOnly)
+            compare(search.text, "Fog")
+            compare(page.filters.regionId, 4)
+            compare(page.filters.minRating, 3)
+            compare(page.filters.order, "price")
+            var after = list.capturePosition(page.idAt)
+            compare(after.selectedId, before.selectedId)
+            compare(after.topId, before.topId)
+            fuzzyCompare(after.offset, before.offset, 1)
         }
         function test_searchFiltersGuest_data() {return dimensions()}
         function test_searchFiltersGuest(data) {

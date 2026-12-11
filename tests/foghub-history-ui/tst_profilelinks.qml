@@ -26,6 +26,57 @@ Item {
             browser.clear(StackView.Immediate)
             Accounts.FogHubAccount.state = "signedIn"
         }
+        function test_recentSessions_data() {
+            return [{tag: "desktop", width: 1440}, {tag: "narrow", width: 360}]
+        }
+        function test_recentSessions(data) {
+            harness.Window.window.width = harness.width = data.width
+            var profile = browser.push(Qt.resolvedUrl("../../app/gui/FogHubProfile.qml"))
+            var balance = profile.entryFocus
+            var preview = findChild(profile, "recentSessionsCard")
+            verify(!!preview, "The profile shows recent sessions")
+            var history = findChild(preview, "historyStub")
+            tryCompare(history, "currentPage", 1)
+            compare(history.pageLoads, 1)
+            history.suppliedRows = []
+            for (var i = 0; i < 4; ++i)
+                history.suppliedRows.push({id: 20-i, pc_id: 50+i, pc_name: "Computer " + i,
+                                           date_start: "10.12.2026 22:17:30", status: 2, income_gamer: 0})
+            history.loadPage(1, {})
+            tryVerify(function() { return !!findChild(preview, "recentSessionName2") })
+            compare(findChild(preview, "recentSessionName0").text, "Computer 0")
+            compare(findChild(preview, "recentSessionName2").text, "Computer 2")
+            verify(!findChild(preview, "recentSessionName3"))
+            var cardPos = preview.mapToItem(profile, 0, 0)
+            var balancePos = balance.mapToItem(profile, 0, 0)
+            if (data.width === 1440) {
+                compare(cardPos.y, balancePos.y)
+                verify(cardPos.x > balancePos.x + balance.width)
+            } else {
+                compare(cardPos.x, balancePos.x)
+                verify(cardPos.y >= balancePos.y + balance.height)
+                verify(preview.width <= profile.width)
+            }
+            balance.forceActiveFocus(Qt.TabFocusReason)
+            if (data.width === 1440) {
+                keyClick(Qt.Key_Right)
+            } else {
+                for (var step = 0; step < 5; ++step) keyClick(Qt.Key_Down)
+            }
+            var historyButton = findChild(preview, "profileAllHistory")
+            tryCompare(historyButton, "activeFocus", true)
+            if (data.width === 1440) {
+                keyClick(Qt.Key_Left)
+                tryCompare(balance, "activeFocus", true)
+            }
+            var notice = findChild(preview, "recentSessionsNotice")
+            history.suppliedRows = []
+            history.loadPage(1, {})
+            tryCompare(notice, "visible", true)
+            compare(notice.text, "Your FogHub sessions will appear here.")
+            history.listError = "forbidden"
+            compare(notice.text, profile.accessDeniedMessage)
+        }
         function test_route_data() {
             return [{tag:"register", mode:"register", signedIn:false, width:900},
                     {tag:"recover", mode:"recover", signedIn:false, width:360},

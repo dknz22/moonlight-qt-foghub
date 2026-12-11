@@ -54,7 +54,16 @@ Item {
             keyClick(key)
             var selected = data.tab === 1 ? 0 : data.tab
             tryCompare(shell,"currentTab",selected)
-            tryCompare(findChild(shell,"fogHubTab"+selected),"activeFocus",true)
+            var target = data.tab === 0 ? "fogHubNavBack" : "fogHubTab" + selected
+            tryCompare(findChild(shell, target), "activeFocus", true)
+            if (data.tab === 0) {
+                keyClick(Qt.Key_Right)
+                tryCompare(tab, "activeFocus", true)
+                keyClick(Qt.Key_Down)
+                tryCompare(shell.currentPage.entryFocus, "activeFocus", true)
+                keyClick(Qt.Key_Up)
+                tryCompare(tab, "activeFocus", true)
+            }
         }
         function test_about_data() {
             return [{tag:"wide-mouse",width:900,mouse:true},

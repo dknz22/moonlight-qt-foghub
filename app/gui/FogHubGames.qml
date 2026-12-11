@@ -66,7 +66,7 @@ FogHubPage {
         anchors.topMargin: page.width < 640 ? 16 : 24
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: page.bodyWidth
+        width: page.desktopBodyWidth
         spacing: 16
 
         GridLayout {
@@ -182,7 +182,8 @@ FogHubPage {
             objectName: "gameGrid"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            columns: Math.max(1, Math.floor((width + 12) / (page.width < 640 ? 158 : 208)))
+            columns: page.width < 640 ? Math.max(1, Math.floor((width + 12) / 158))
+                                      : Math.max(3, Math.floor((width + 12) / 240))
             cellHeight: Math.round((cellWidth - 12) * 9 / 16) + 99
             upTarget: chips.count > page.mode ? chips.itemAt(page.mode) : null
             model: catalog.rows

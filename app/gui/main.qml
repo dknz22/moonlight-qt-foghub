@@ -244,7 +244,11 @@ ApplicationWindow {
 
     header: ToolBar {
         id: toolBar
-        height: 60
+        readonly property Item historyTabs: stackView.currentItem instanceof FogHubHistory
+                                            ? stackView.find(function(item) { return item instanceof FogHubTabs })
+                                            : null
+        visible: !(stackView.currentItem instanceof FogHubTabs)
+        height: visible ? (historyTabs ? 52 : 60) : 0
         anchors.topMargin: 5
         anchors.bottomMargin: 5
 
@@ -256,7 +260,7 @@ ApplicationWindow {
 
         Label {
             id: titleLabel
-            visible: toolBar.width > 700
+            visible: toolBar.width > 700 && !toolBar.historyTabs
             anchors.fill: parent
             text: stackView.currentItem.objectName
             font.pointSize: 20
@@ -265,7 +269,23 @@ ApplicationWindow {
             verticalAlignment: Qt.AlignVCenter
         }
 
+        FogHubTabBar {
+            anchors.fill: parent
+            visible: !!toolBar.historyTabs
+            currentTab: 2
+            gutter: visible ? stackView.currentItem.gutter : 0
+            contentFocus: visible ? stackView.currentItem.entryFocus : null
+            onBackRequested: goBack()
+            onTabRequested: function(index) {
+                var shell = toolBar.historyTabs
+                if (!shell || stackView.busy) return
+                shell.currentTab = index
+                stackView.pop(shell)
+            }
+        }
+
         RowLayout {
+            visible: !toolBar.historyTabs
             spacing: 10
             anchors.leftMargin: 10
             anchors.rightMargin: 10
@@ -332,7 +352,8 @@ ApplicationWindow {
             NavigableToolButton {
                 id: fogHubRefreshButton
                 objectName: "fogHubRefreshButton"
-                visible: window.inFogHub && typeof stackView.currentItem.refreshFromMenu === "function"
+                visible: window.inFogHub && !(stackView.currentItem instanceof FogHubHistory) &&
+                         typeof stackView.currentItem.refreshFromMenu === "function"
                 enabled: visible && stackView.currentItem.menuRefreshEnabled === true
                 iconSource: "qrc:/res/foghub_profile_refresh.svg"
                 Accessible.name: qsTr("Refresh")

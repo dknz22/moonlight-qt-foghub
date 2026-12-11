@@ -38,6 +38,9 @@
         <file>gui/FogHubRentalTerms.qml</file>
         <file>gui/FogHubRentalConfirmation.qml</file>
         <file>gui/FogHubTabs.qml</file>
+        <file>gui/FogHubTabBar.qml</file>
+        <file>gui/FogHubPcColumns.qml</file>
+        <file>gui/FogHubRecentSessions.qml</file>
         <file>gui/FogHubAbout.qml</file>
         <file>gui/FogHubTopUp.qml</file>
         <file>gui/FogHubSearch.qml</file>

@@ -53,7 +53,7 @@ FogHubPage {
     }
 
     // FogHub supplies the operation's calendar day. Keep it even for timestamps with offsets.
-    function operationDate(value) {
+    function operationDate(value, compact) {
         var raw = value || ""
         var match = /^(?:(\d{2})\.(\d{2})\.(\d{4})|(\d{4})-(\d{2})-(\d{2}))(?:[ T]((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?))?$/.exec(raw)
         if (match) {
@@ -62,8 +62,11 @@ FogHubPage {
             var day = Number(match[1] || match[6])
             var date = new Date(2000, 0, 1, 12)
             date.setFullYear(year, month, day)
-            if (date.getMonth() === month && date.getDate() === day)
+            if (date.getMonth() === month && date.getDate() === day) {
+                if (compact)
+                    return { heading: Qt.formatDate(date, "dd.MM.yyyy"), time: (match[7] || "").slice(0, 5) }
                 return { heading: date.toLocaleDateString(Qt.locale(), Locale.LongFormat), time: match[7] || "" }
+            }
         }
         return { heading: qsTr("Unknown date"), time: raw }
     }

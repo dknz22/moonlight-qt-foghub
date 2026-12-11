@@ -77,6 +77,14 @@ Item {
         function last() { return requests[requests.length - 1] }
         function widths() { return [{tag:"wide", w:900}, {tag:"narrow", w:360}] }
 
+        function test_desktopLayout() {
+            open(1920)
+            tryCompare(grid, "width", 1824)
+            compare(grid.columns, 7)
+            harness.Window.window.width = harness.width = 360
+            tryCompare(grid, "columns", 2)
+        }
+
         function test_scrollBackAndRefresh_data() { return widths() }
         function test_scrollBackAndRefresh(scenario) {
             open(scenario.w)

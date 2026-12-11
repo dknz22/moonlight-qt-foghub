@@ -40,7 +40,8 @@ FogHubPage {
     readonly property int filterCount: (filters.regionId ? 1 : 0) + (filters.maxPing !== null ? 1 : 0) +
                                        (filters.maxPrice !== null ? 1 : 0) + (filters.minRating !== null ? 1 : 0) +
                                        (filters.order !== "foghub" ? 1 : 0)
-    readonly property bool compact: bodyWidth < 720
+    readonly property bool compact: desktopBodyWidth < 720
+    readonly property bool tableLayout: desktopBodyWidth >= 1024
     objectName: qsTr("Computers")
     entryFocus: guest ? signIn : (returningToRow && list.count ? (returningToBookmark && list.currentItem ?
                 list.currentItem.bookmarkButton : list) : controlsEntry)
@@ -155,9 +156,27 @@ FogHubPage {
         anchors.topMargin: page.width < 640 ? 16 : 24
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(1200, page.bodyWidth)
+        width: page.desktopBodyWidth
         spacing: page.compact ? 8 : 12
 
+        RowLayout {
+            visible: page.tableLayout
+            Layout.fillWidth: true
+            spacing: 16
+            Text {
+                text: qsTr("Computers")
+                color: "#FFFFFF"
+                font.pixelSize: 26
+                font.weight: Font.DemiBold
+            }
+            Text {
+                visible: !!page.snapshot && !page.guest
+                text: page.matchingComputers.length
+                color: "#BCBEC5"
+                font.pixelSize: 18
+            }
+            Item { Layout.fillWidth: true }
+        }
         AbstractButton {
             id: gameButton
             objectName: "pcsGameDetails"
@@ -211,116 +230,157 @@ FogHubPage {
                 Text { Layout.rightMargin: 14; text: "›"; color: "#FFFFFF"; font.pixelSize: 24 }
             }
         }
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 8
-            FogHubButton {
-                id: allButton
-                objectName: "pcsAll"
-                Layout.fillWidth: page.compact
-                Layout.preferredWidth: 140
-                text: qsTr("All")
-                accent: !page.favoritesOnly
-                Accessible.role: Accessible.PageTab
-                Accessible.selected: accent
-                onClicked: page.selectCollection(false)
-                onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                KeyNavigation.right: favoriteButton
-                KeyNavigation.up: gameButton.visible ? gameButton : null
-                KeyNavigation.down: page.guest ? signIn : search
+            columns: 3
+            columnSpacing: page.tableLayout ? 12 : 8
+            rowSpacing: 8
+            RowLayout {
+                Layout.row: 0
+                Layout.column: 0
+                Layout.columnSpan: page.tableLayout ? 1 : 2
+                Layout.fillWidth: !page.tableLayout || page.guest
+                spacing: page.tableLayout ? 2 : 8
+                FogHubButton {
+                    id: allButton
+                    objectName: "pcsAll"
+                    Layout.fillWidth: page.compact
+                    Layout.preferredWidth: page.tableLayout ? 112 : 140
+                    Layout.preferredHeight: page.tableLayout ? 44 : 40
+                    text: qsTr("All")
+                    accent: !page.favoritesOnly
+                    Accessible.role: Accessible.PageTab
+                    Accessible.selected: accent
+                    onClicked: page.selectCollection(false)
+                    onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
+                    KeyNavigation.right: favoriteButton
+                    KeyNavigation.up: gameButton.visible ? gameButton : null
+                    Keys.onDownPressed: if (page.guest) signIn.forceActiveFocus(Qt.TabFocusReason)
+                                        else if (page.tableLayout) list.enter()
+                                        else search.forceActiveFocus(Qt.TabFocusReason)
+                }
+                FogHubButton {
+                    id: favoriteButton
+                    objectName: "pcsFavorites"
+                    Layout.fillWidth: page.compact
+                    Layout.preferredWidth: page.tableLayout ? 112 : 140
+                    Layout.preferredHeight: page.tableLayout ? 44 : 40
+                    text: qsTr("Favorites")
+                    accent: page.favoritesOnly
+                    Accessible.role: Accessible.PageTab
+                    Accessible.selected: accent
+                    onClicked: page.selectCollection(true)
+                    onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
+                    KeyNavigation.left: allButton
+                    KeyNavigation.right: page.guest ? null : page.tableLayout ? search : refresh
+                    KeyNavigation.tab: page.guest ? signIn : (page.tableLayout || !refresh.enabled ? search : refresh)
+                    KeyNavigation.up: gameButton.visible ? gameButton : null
+                    Keys.onDownPressed: if (page.guest) signIn.forceActiveFocus(Qt.TabFocusReason)
+                                        else if (page.tableLayout) list.enter()
+                                        else search.forceActiveFocus(Qt.TabFocusReason)
+                }
+                Item { Layout.fillWidth: true; visible: !page.compact && (!page.tableLayout || page.guest) }
             }
-            FogHubButton {
-                id: favoriteButton
-                objectName: "pcsFavorites"
-                Layout.fillWidth: page.compact
-                Layout.preferredWidth: 140
-                text: qsTr("Favorites")
-                accent: page.favoritesOnly
-                Accessible.role: Accessible.PageTab
-                Accessible.selected: accent
-                onClicked: page.selectCollection(true)
-                onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                KeyNavigation.left: allButton
-                KeyNavigation.right: refresh.visible ? refresh : null
-                KeyNavigation.up: gameButton.visible ? gameButton : null
-                KeyNavigation.down: page.guest ? signIn : search
-            }
-            Item { Layout.fillWidth: true; visible: !page.compact }
             FogHubRefreshButton {
                 id: refresh
                 objectName: "pcsRefresh"
+                Layout.row: 0
+                Layout.column: 2
+                Layout.preferredHeight: page.tableLayout ? 44 : 40
                 visible: !page.guest
                 enabled: !page.busy
                 onClicked: page.refreshComputers()
                 onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                KeyNavigation.left: favoriteButton
+                KeyNavigation.left: page.tableLayout ? filterButton : favoriteButton
+                KeyNavigation.tab: page.tableLayout ? list : search
                 KeyNavigation.up: gameButton.visible ? gameButton : null
-                KeyNavigation.down: filterButton
+                Keys.onDownPressed: if (page.tableLayout) list.enter()
+                                    else filterButton.forceActiveFocus(Qt.TabFocusReason)
             }
-        }
-        GridLayout {
-            Layout.fillWidth: true
-            visible: !page.guest
-            columns: page.compact ? 2 : 3
-            columnSpacing: 8
-            rowSpacing: 8
-            FogHubSearch {
-                id: search
-                objectName: "pcsSearch"
+            GridLayout {
+                Layout.row: page.tableLayout ? 0 : 1
+                Layout.column: page.tableLayout ? 1 : 0
+                Layout.columnSpan: page.tableLayout ? 1 : 3
                 Layout.fillWidth: true
-                Layout.columnSpan: page.compact ? 2 : 1
-                placeholderText: qsTr("Search PCs by name")
-                onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                onTextChanged: {
-                    if (!catalog || !searchDelay) return
-                    page.resetRows()
-                    if (!page.favoritesOnly) catalog.clear()
-                    searchDelay.restart()
-                }
-                onMoveDown: regionButton.forceActiveFocus(Qt.TabFocusReason)
-                KeyNavigation.up: page.favoritesOnly ? favoriteButton : allButton
-                onAccepted: {
-                    if (searchDelay.running) {
-                        searchDelay.stop()
-                        page.loadComputers()
-                    } else {
-                        list.enter()
+                visible: !page.guest
+                columns: page.compact ? 2 : 3
+                columnSpacing: 8
+                rowSpacing: 8
+                FogHubSearch {
+                    id: search
+                    objectName: "pcsSearch"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredWidth: 220
+                    Layout.columnSpan: page.compact ? 2 : 1
+                    placeholderText: qsTr("Search PCs by name")
+                    onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
+                    onTextChanged: {
+                        if (!catalog || !searchDelay) return
+                        page.resetRows()
+                        if (!page.favoritesOnly) catalog.clear()
+                        searchDelay.restart()
+                    }
+                    onMoveDown: if (page.tableLayout) list.enter()
+                                else regionButton.forceActiveFocus(Qt.TabFocusReason)
+                    KeyNavigation.up: page.tableLayout ? (gameButton.visible ? gameButton : null) :
+                                                         (page.favoritesOnly ? favoriteButton : allButton)
+                    Keys.onLeftPressed: function(event) {
+                        if (page.tableLayout && cursorPosition === 0 && !selectedText && !event.modifiers)
+                            favoriteButton.forceActiveFocus(Qt.TabFocusReason)
+                        else event.accepted = false
+                    }
+                    Keys.onRightPressed: function(event) {
+                        if (page.tableLayout && cursorPosition === length && !selectedText && !event.modifiers)
+                            regionButton.forceActiveFocus(Qt.TabFocusReason)
+                        else event.accepted = false
+                    }
+                    onAccepted: {
+                        if (searchDelay.running) {
+                            searchDelay.stop()
+                            page.loadComputers()
+                        } else {
+                            list.enter()
+                        }
                     }
                 }
-            }
-            FogHubButton {
-                id: regionButton
-                objectName: "pcsRegion"
-                Layout.fillWidth: page.compact
-                Layout.preferredWidth: Math.min(230, Math.max(130, implicitWidth))
-                Layout.preferredHeight: 44
-                text: page.filters.regionId ? page.selectedRegionName || qsTr("Region %1").arg(page.filters.regionId)
-                                            : qsTr("All regions")
-                Accessible.name: qsTr("Region: %1").arg(text)
-                leadingIcon: "../res/foghub_region.svg"
-                marked: page.filters.regionId !== 0
-                onClicked: filterDialog.openRegions()
-                onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                Keys.onUpPressed: search.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onRightPressed: filterButton.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onDownPressed: list.enter()
-            }
-            FogHubButton {
-                id: filterButton
-                objectName: "pcsFilters"
-                Layout.preferredHeight: 44
-                text: page.filterCount ? qsTr("Filters (%1)").arg(page.filterCount) : qsTr("Filters")
-                leadingIcon: "../res/foghub_filters.svg"
-                marked: page.filterCount > 0
-                onClicked: filterDialog.openFilters()
-                onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
-                Keys.onUpPressed: search.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onLeftPressed: regionButton.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onDownPressed: list.enter()
+                FogHubButton {
+                    id: regionButton
+                    objectName: "pcsRegion"
+                    Layout.fillWidth: page.compact
+                    Layout.preferredWidth: Math.min(230, Math.max(130, implicitWidth))
+                    Layout.preferredHeight: 44
+                    text: page.filters.regionId ? page.selectedRegionName || qsTr("Region %1").arg(page.filters.regionId)
+                                                : qsTr("All regions")
+                    Accessible.name: qsTr("Region: %1").arg(text)
+                    leadingIcon: "../res/foghub_region.svg"
+                    marked: page.filters.regionId !== 0
+                    onClicked: filterDialog.openRegions()
+                    onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
+                    Keys.onUpPressed: search.forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onRightPressed: filterButton.forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onLeftPressed: search.forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onDownPressed: list.enter()
+                }
+                FogHubButton {
+                    id: filterButton
+                    objectName: "pcsFilters"
+                    Layout.preferredHeight: 44
+                    text: page.filterCount ? qsTr("Filters (%1)").arg(page.filterCount) : qsTr("Filters")
+                    leadingIcon: "../res/foghub_filters.svg"
+                    marked: page.filterCount > 0
+                    onClicked: filterDialog.openFilters()
+                    onActiveFocusChanged: if (activeFocus) page.rememberControl(this)
+                    Keys.onUpPressed: search.forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onLeftPressed: regionButton.forceActiveFocus(Qt.TabFocusReason)
+                    KeyNavigation.right: page.tableLayout ? refresh : null
+                    KeyNavigation.tab: page.tableLayout && refresh.enabled ? refresh : list
+                    Keys.onDownPressed: list.enter()
+                }
             }
         }
         Text {
-            visible: !!page.snapshot && !page.guest
+            visible: !page.tableLayout && !!page.snapshot && !page.guest
             text: qsTr("Computers · %1").arg(page.matchingComputers.length)
             font.pixelSize: 14
             color: "#BCBEC5"
@@ -351,6 +411,17 @@ FogHubPage {
         }
         Item { Layout.fillHeight: true; visible: page.guest }
 
+        Rectangle {
+            objectName: "pcsColumnHeaders"
+            visible: page.tableLayout && !page.guest && list.hasRows
+            Layout.fillWidth: true
+            Layout.preferredHeight: 40
+            Layout.topMargin: 4
+            Layout.bottomMargin: -12
+            radius: 6
+            color: "#2B2E35"
+            FogHubPcColumns { anchors.fill: parent }
+        }
         FogHubGrid {
             id: list
             objectName: "pcsList"
@@ -358,7 +429,7 @@ FogHubPage {
             Layout.fillWidth: true
             Layout.fillHeight: true
             upTarget: regionButton
-            cellHeight: page.compact ? 118 : 86
+            cellHeight: page.tableLayout ? 58 : page.compact ? 118 : 86
             model: page.matchingComputers
             busy: page.busy
             failed: page.failed
@@ -378,27 +449,48 @@ FogHubPage {
                 readonly property var record: modelData
                 objectName: "pcsRow" + record.id
                 property alias bookmarkButton: bookmark
-                width: list.cellWidth - 8
-                height: list.cellHeight - 8
+                width: list.cellWidth - (page.tableLayout ? 0 : 8)
+                height: list.cellHeight - (page.tableLayout ? 0 : 8)
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
                 Accessible.name: [record.name, page.statusText(record), record.region,
                                    record.gpu, record.cpu, page.hourlyRate(record)].filter(Boolean).join(", ")
                 onClicked: list.choose(index)
                 background: Rectangle {
-                    radius: 8
-                    color: rowButton.hovered ? "#33373F" : "#282B31"
+                    radius: page.tableLayout && !border.width ? 0 : 8
+                    color: rowButton.hovered ? "#33373F" : page.tableLayout ? "#25282E" : "#282B31"
                     border.width: list.activeFocus && list.currentIndex === index ? 2 : 0
                     border.color: "#83EACE"
                 }
+                Rectangle {
+                    visible: page.tableLayout && !(list.activeFocus && list.currentIndex === index)
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    height: 1
+                    color: "#43474F"
+                }
+                Loader {
+                    active: page.tableLayout
+                    anchors.fill: parent
+                    sourceComponent: FogHubPcColumns {
+                        record: rowButton.record
+                        status: page.statusText(rowButton.record)
+                        price: page.hourlyRate(rowButton.record)
+                    }
+                }
                 Image {
                     id: monitor
+                    visible: !page.tableLayout
                     x: 16; y: page.compact ? 12 : (parent.height - height) / 2
                     width: 24; height: 24
                     source: "../res/desktop_windows-48px.svg"
                 }
                 Column {
                     id: identity
+                    visible: !page.tableLayout
                     x: monitor.x + monitor.width + 12
                     y: page.compact ? 9 : (parent.height - height) / 2
                     width: page.compact ? bookmark.x - x - 6 : parent.width * 0.28
@@ -434,6 +526,7 @@ FogHubPage {
                 }
                 Column {
                     id: hardware
+                    visible: !page.tableLayout
                     x: page.compact ? identity.x : identity.x + identity.width + 8
                     y: page.compact ? 60 : (parent.height - height) / 2
                     width: page.compact ? Math.max(0, metrics.x - x - 10) :
@@ -454,6 +547,7 @@ FogHubPage {
                 }
                 Column {
                     id: metrics
+                    visible: !page.tableLayout
                     anchors.right: parent.right
                     anchors.rightMargin: page.compact ? 16 : 58
                     y: page.compact ? 60 : (parent.height - height) / 2

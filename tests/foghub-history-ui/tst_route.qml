@@ -59,7 +59,7 @@ Item {
             harness.Window.window.width = harness.width = data.width
             var shell = stackView.push("FogHubTabs.qml", {currentTab: 2})
             tryVerify(function() {return !!shell.currentPage})
-            activate(button("Session history"))
+            activate(findChild(browser.currentItem, "profileAllHistory"))
             var historyPage = browser.currentItem
             var history = findChild(historyPage, "historyStub")
             var gameId = data.width === 900 ? 23 : 0
@@ -102,7 +102,7 @@ Item {
             harness.width = harness.Window.window.width = data.width
             var shell = stackView.push("FogHubTabs.qml", {currentTab: 2})
             tryVerify(function() {return !!shell.currentPage})
-            activate(button("Session history"))
+            activate(findChild(browser.currentItem, "profileAllHistory"))
             var historyPage = browser.currentItem
             var history = findChild(historyPage, "historyStub")
             var sessions = []
@@ -457,7 +457,7 @@ Item {
             harness.width = data.width
             var shell = stackView.push("FogHubTabs.qml", {currentTab: 2})
             tryVerify(function() {return !!shell.currentPage})
-            var historyButton = button("Session history")
+            var historyButton = findChild(browser.currentItem, "profileAllHistory")
             verify(!!historyButton, "signed-in profile opens session history")
             activate(historyButton)
             tryCompare(browser, "depth", 2)

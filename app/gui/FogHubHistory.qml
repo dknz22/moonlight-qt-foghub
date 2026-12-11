@@ -15,6 +15,7 @@ FogHubHistoryPage {
     property bool focusRows: true
     property bool paging: false
     readonly property bool loading: history.listBusy
+    readonly property bool tableLayout: desktopBodyWidth >= 680
     readonly property bool menuRefreshEnabled: StackView.status === StackView.Active && !sessionEnded && !loading
     readonly property bool sessionEnded: !account || account.state !== "signedIn" || history.listError === "session"
     readonly property bool filtered: !!(filters.status || filters.pc_id || filters.game_id ||
@@ -59,7 +60,7 @@ FogHubHistoryPage {
             var stamp = operationDate(session.date_start)
             result.push({
                 id: session.id, pcId: session.pc_id, pc: computerName(session),
-                details: [gameName(session), stamp.time].filter(Boolean).join(" · "),
+                game: gameName(session), time: stamp.time,
                 status: sessionStatus(session), statusCode: session.status, cost: sessionCost(session),
                 heading: stamp.heading === previousDay ? "" : stamp.heading
             })
@@ -113,35 +114,77 @@ FogHubHistoryPage {
         if (profile) stackView.pop(profile)
     }
 
+    function focusBelowActions() {
+        if (noticeAction.visible) noticeAction.forceActiveFocus(Qt.TabFocusReason)
+        else if (list.count) list.forceActiveFocus(Qt.TabFocusReason)
+    }
+
+    Rectangle {
+        x: body.x
+        y: body.y + list.y
+        width: body.width
+        height: pager.visible ? body.height - list.y : Math.min(list.height, list.contentHeight)
+        visible: list.count > 0
+        radius: 10
+        color: "#24272D"
+    }
+
     ColumnLayout {
+        id: body
         anchors.top: parent.top
-        anchors.topMargin: page.width < 600 ? 12 : 22
+        anchors.topMargin: page.tableLayout ? 26 : 12
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(page.bodyWidth, 1000)
-        spacing: 10
-        RowLayout {
+        anchors.bottomMargin: page.tableLayout ? 20 : 10
+        width: page.desktopBodyWidth
+        spacing: page.tableLayout ? 16 : 10
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 12
-            Text {
+            columns: page.tableLayout ? 2 : 1
+            rowSpacing: 6
+            Item {
                 Layout.fillWidth: true
-                text: !page.sessionEnded && history.totalCount >= 0 ?
-                          qsTr("Sessions · %1").arg(history.totalCount) : qsTr("Sessions")
-                color: "#FFFFFF"
-                font.pixelSize: page.width < 600 ? 23 : 30
-                font.weight: Font.Bold
-                wrapMode: Text.Wrap
+                implicitHeight: Math.max(title.height, total.height)
+                Text {
+                    id: title
+                    width: Math.max(0, Math.min(implicitWidth, parent.width - (total.visible ? total.width + 8 : 0)))
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.objectName
+                    color: "#FFFFFF"
+                    font.pixelSize: page.tableLayout ? 30 : 23
+                    font.weight: Font.Bold
+                    wrapMode: Text.Wrap
+                }
+                Text {
+                    id: total
+                    x: title.width + 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !page.sessionEnded && history.totalCount >= 0
+                    text: "· " + history.totalCount
+                    color: "#BCBEC5"
+                    font.pixelSize: page.tableLayout ? 23 : 18
+                }
             }
-            FogHubButton {
-                id: filterButton
+            RowLayout {
                 visible: !page.sessionEnded
-                text: page.filtered ? qsTr("Filters applied") : qsTr("Filters")
-                marked: page.filtered
-                leadingIcon: "../res/foghub_filters.svg"
-                onClicked: page.openFilters()
-                Keys.onDownPressed: {
-                    if (noticeAction.visible) noticeAction.forceActiveFocus(Qt.TabFocusReason)
-                    else if (list.count) list.forceActiveFocus(Qt.TabFocusReason)
+                spacing: 10
+                FogHubButton {
+                    id: filterButton
+                    text: page.filtered ? qsTr("Filters applied") : qsTr("Filters")
+                    marked: page.filtered
+                    leadingIcon: "../res/foghub_filters.svg"
+                    onClicked: page.openFilters()
+                    KeyNavigation.right: refresh
+                    Keys.onDownPressed: page.focusBelowActions()
+                }
+                FogHubRefreshButton {
+                    id: refresh
+                    objectName: "historyRefresh"
+                    enabled: page.menuRefreshEnabled
+                    opacity: enabled ? 1 : 0.42
+                    onClicked: page.refreshFromMenu()
+                    KeyNavigation.left: filterButton
+                    Keys.onDownPressed: page.focusBelowActions()
                 }
             }
         }
@@ -186,6 +229,7 @@ FogHubHistoryPage {
         }
         ListView {
             id: list
+            objectName: "historyList"
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: page.displayedRows
@@ -211,27 +255,62 @@ FogHubHistoryPage {
             delegate: Column {
                 id: line
                 width: list.width - (list.contentHeight > list.height ? 10 : 0)
+                readonly property real margin: page.tableLayout ? 18 : 8
+                readonly property real innerWidth: Math.max(0, width - margin * 2)
+                function cellWidth(column) {
+                    return innerWidth * [0.35, 0.22, 0.27, 0.16][column]
+                }
                 Text {
+                    width: parent.width
                     visible: !!modelData.heading
+                    leftPadding: line.margin
+                    rightPadding: line.margin
                     topPadding: 11
-                    bottomPadding: 7
+                    bottomPadding: 9
                     text: modelData.heading
-                    font.pixelSize: 16
+                    font.pixelSize: page.tableLayout ? 19 : 16
                     font.weight: Font.DemiBold
                     color: "#83EACE"
+                    wrapMode: Text.Wrap
+                }
+                Rectangle {
+                    visible: page.tableLayout && !!modelData.heading
+                    width: parent.width
+                    height: 1
+                    color: "#41454D"
+                }
+                Row {
+                    objectName: "historyColumns"
+                    x: line.margin
+                    visible: page.tableLayout && !!modelData.heading
+                    Repeater {
+                        model: [qsTr("Computer"), qsTr("Time"), qsTr("Status"), qsTr("Cost")]
+                        Text {
+                            width: line.cellWidth(index)
+                            topPadding: 7
+                            bottomPadding: 7
+                            rightPadding: index === 3 ? 0 : 10
+                            text: modelData
+                            font.pixelSize: 14
+                            color: "#BCBEC5"
+                            elide: Text.ElideRight
+                            horizontalAlignment: index === 3 ? Text.AlignRight : Text.AlignLeft
+                        }
+                    }
                 }
                 AbstractButton {
                     id: row
-                    width: parent.width
-                    height: rowContent.implicitHeight + 20
+                    x: 3
+                    width: parent.width - 6
+                    height: Math.max(42, rowContent.implicitHeight + 12)
                     hoverEnabled: true
                     focusPolicy: Qt.NoFocus
-                    Accessible.name: [modelData.heading, modelData.pc, modelData.details,
+                    Accessible.name: [modelData.heading, modelData.pc, modelData.game, modelData.time,
                                        modelData.status, modelData.cost].filter(Boolean).join(", ")
                     onClicked: page.openSession(index)
                     background: Rectangle {
                         radius: 7
-                        color: row.hovered || (list.activeFocus && index === list.currentIndex) ? "#282B31" : "transparent"
+                        color: row.hovered || (list.activeFocus && index === list.currentIndex) ? "#30343B" : "transparent"
                         border.color: "#83EACE"
                         border.width: list.activeFocus && index === list.currentIndex ? 2 : 0
                     }
@@ -240,13 +319,13 @@ FogHubHistoryPage {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: page.width < 500 ? 10 : 16
+                        anchors.leftMargin: line.margin - row.x
+                        anchors.rightMargin: line.margin - row.x
+                        spacing: 0
                         Rectangle {
-                            Layout.preferredWidth: 36
-                            Layout.preferredHeight: 36
-                            Layout.alignment: Qt.AlignTop
+                            Layout.preferredWidth: page.tableLayout ? 30 : 36
+                            Layout.preferredHeight: width
+                            Layout.rightMargin: 10
                             radius: width / 2
                             color: "#34373D"
                             Image {
@@ -257,8 +336,11 @@ FogHubHistoryPage {
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 3
+                            Layout.minimumWidth: 0
+                            Layout.rightMargin: 10
+                            spacing: 2
                             Text {
+                                objectName: "historyComputer"
                                 Layout.fillWidth: true
                                 text: modelData.pc
                                 textFormat: Text.PlainText
@@ -268,9 +350,11 @@ FogHubHistoryPage {
                                 elide: Text.ElideRight
                             }
                             Text {
+                                objectName: "historySubtitle"
                                 Layout.fillWidth: true
                                 visible: !!text
-                                text: modelData.details
+                                text: page.tableLayout ? modelData.game :
+                                      [modelData.game, modelData.time].filter(Boolean).join(" · ")
                                 textFormat: Text.PlainText
                                 font.pixelSize: 14
                                 color: "#BCBEC5"
@@ -278,6 +362,7 @@ FogHubHistoryPage {
                             }
                             RowLayout {
                                 Layout.fillWidth: true
+                                visible: !page.tableLayout
                                 spacing: 5
                                 Text {
                                     visible: modelData.statusCode === 2
@@ -296,23 +381,61 @@ FogHubHistoryPage {
                             }
                         }
                         Text {
-                            Layout.alignment: Qt.AlignTop
-                            Layout.maximumWidth: row.width * 0.4
-                            visible: !!text
+                            objectName: "historyStart"
+                            visible: page.tableLayout
+                            Layout.minimumWidth: line.cellWidth(1)
+                            Layout.maximumWidth: Layout.minimumWidth
+                            rightPadding: 10
+                            text: modelData.time
+                            textFormat: Text.PlainText
+                            font.pixelSize: 16
+                            color: "#FFFFFF"
+                            elide: Text.ElideRight
+                        }
+                        RowLayout {
+                            objectName: "historyTableStatus"
+                            visible: page.tableLayout
+                            Layout.minimumWidth: line.cellWidth(2)
+                            Layout.maximumWidth: Layout.minimumWidth
+                            spacing: 6
+                            Text {
+                                visible: modelData.statusCode === 2
+                                text: "✓"
+                                font.pixelSize: 17
+                                font.weight: Font.DemiBold
+                                color: "#83EACE"
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                rightPadding: 10
+                                text: modelData.status
+                                textFormat: Text.PlainText
+                                font.pixelSize: 16
+                                color: modelData.statusCode === 1 ? "#83EACE" : "#FFFFFF"
+                                elide: Text.ElideRight
+                            }
+                        }
+                        Text {
+                            objectName: "historyCost"
+                            Layout.minimumWidth: page.tableLayout ? line.cellWidth(3) : 0
+                            Layout.preferredWidth: page.tableLayout ? line.cellWidth(3) : implicitWidth
+                            Layout.maximumWidth: page.tableLayout ? line.cellWidth(3) : line.innerWidth * 0.38
                             text: modelData.cost
                             color: "#FFFFFF"
-                            font.pixelSize: 17
-                            font.weight: Font.DemiBold
+                            font.pixelSize: 16
+                            horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
                         }
                     }
                 }
-                Rectangle { width: parent.width; height: 1; color: "#41454D" }
+                Rectangle { x: 8; width: Math.max(0, parent.width - 16); height: 1; color: "#41454D" }
             }
         }
         RowLayout {
             id: pager
             Layout.fillWidth: true
+            Layout.leftMargin: page.tableLayout ? 14 : 6
+            Layout.rightMargin: page.tableLayout ? 14 : 6
             Layout.bottomMargin: 10
             visible: !page.sessionEnded && history.pageCount > 1
             spacing: 6

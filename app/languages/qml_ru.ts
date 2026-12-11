@@ -1693,7 +1693,11 @@
     </message>
 </context>
 <context>
-    <name>FogHubTabs</name>
+    <name>FogHubTabBar</name>
+    <message>
+        <source>Back</source>
+        <translation>Назад</translation>
+    </message>
     <message>
         <source>Profile</source>
         <translation>Профиль</translation>
@@ -1918,6 +1922,22 @@
     <message>
         <source>Next</source>
         <translation>Далее</translation>
+    </message>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Time</source>
+        <translation>Время</translation>
+    </message>
+    <message>
+        <source>Status</source>
+        <translation>Статус</translation>
+    </message>
+    <message>
+        <source>Cost</source>
+        <translation>Стоимость</translation>
     </message>
 </context>
 <context>
@@ -3669,6 +3689,60 @@
     <message>
         <source>PC #%1</source>
         <translation>ПК №%1</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubPcColumns</name>
+    <message>
+        <source>Computer</source>
+        <translation>Компьютер</translation>
+    </message>
+    <message>
+        <source>Region</source>
+        <translation>Регион</translation>
+    </message>
+    <message>
+        <source>Graphics card</source>
+        <translation>Видеокарта</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Процессор</translation>
+    </message>
+    <message>
+        <source>Ping</source>
+        <translation>Пинг</translation>
+    </message>
+    <message>
+        <source>Rating</source>
+        <translation>Рейтинг</translation>
+    </message>
+    <message>
+        <source>Price</source>
+        <translation>Цена</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 мс</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubRecentSessions</name>
+    <message>
+        <source>Recent sessions</source>
+        <translation>Последние сессии</translation>
+    </message>
+    <message>
+        <source>All history</source>
+        <translation>Вся история</translation>
+    </message>
+    <message>
+        <source>Loading sessions…</source>
+        <translation>Загрузка сессий…</translation>
+    </message>
+    <message>
+        <source>Your FogHub sessions will appear here.</source>
+        <translation>Здесь появятся ваши сессии FogHub.</translation>
     </message>
 </context>
 </TS>
