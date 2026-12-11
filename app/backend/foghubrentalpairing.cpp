@@ -381,6 +381,12 @@ bool FogHubRentalPairing::isSavedCloudHost(const QString& uuid, const QSslCertif
     return !registeredPcs(uuid, cert).isEmpty();
 }
 
+int FogHubRentalPairing::savedCloudPcId(const QString& uuid, const QSslCertificate& cert)
+{
+    const auto ids = registeredPcs(uuid, cert);
+    return ids.size() == 1 ? *ids.constBegin() : 0;
+}
+
 bool FogHubRentalPairing::hasRepeatBinding(QObject* object, FogHubRentalTerms* terms, int pcId)
 {
     m_RepeatHint.terms.clear();

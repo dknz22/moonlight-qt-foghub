@@ -221,6 +221,34 @@ void FogHubAccount::request(Operation operation, const QJsonObject& body)
     emit changed();
 }
 
+FogHubGameReply::FogHubGameReply(QNetworkReply* reply)
+    : QObject(reply), m_Reply(reply)
+{
+    connect(reply, &QNetworkReply::finished, this, [this]() {
+        int status = m_Reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (m_Reply->error() != QNetworkReply::NoError && status < 300) status = 0;
+        m_Reply->deleteLater();
+        emit completed(status, QString::fromUtf8(m_Reply->readAll()));
+    });
+}
+
+void FogHubGameReply::abort()
+{
+    m_Reply->abort();
+}
+
+QObject* FogHubAccount::getGameCatalog(const QString& path)
+{
+    const QUrl route(path, QUrl::StrictMode);
+    if (!route.isValid() || !route.isRelative() || !route.authority().isEmpty() || route.hasFragment() ||
+            (route.path() != "game" && route.path() != "game/search" && route.path() != "game/view")) return nullptr;
+    auto req = apiRequest(QUrl(QStringLiteral("https://foghub.ru/gamer/")).resolved(route));
+    if (m_State == "signedIn") req.setRawHeader("Authorization", "Bearer " + m_Token);
+    auto* reply = m_Network->get(req);
+    startTimeout(reply);
+    return new FogHubGameReply(reply);
+}
+
 QNetworkReply* FogHubAccount::getAuthenticated(ReadEndpoint endpoint, const QUrlQuery& query)
 {
     if (m_State != "signedIn") return nullptr;

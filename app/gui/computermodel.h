@@ -19,7 +19,8 @@ class ComputerModel : public QAbstractListModel
         WakeableRole,
         StatusUnknownRole,
         ServerSupportedRole,
-        DetailsRole
+        DetailsRole,
+        FogHubPcIdRole
     };
 
 public:
@@ -27,6 +28,7 @@ public:
 
     // Must be called before any QAbstractListModel functions
     Q_INVOKABLE void initialize(ComputerManager* computerManager);
+    Q_INVOKABLE void refreshFogHubBindings();
 
     QVariant data(const QModelIndex &index, int role) const override;
 

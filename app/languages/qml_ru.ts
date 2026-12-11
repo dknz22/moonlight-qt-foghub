@@ -214,7 +214,27 @@
     </message>
 </context>
 <context>
+    <name>FogHubHomeRental</name>
+    <message><source>PC is busy</source><translation>ПК занят</translation></message>
+    <message><source>Checking rental…</source><translation>Проверяем аренду…</translation></message>
+    <message><source>Rental currently unavailable</source><translation>Аренда сейчас недоступна</translation></message>
+    <message><source>Return to session</source><translation>Вернуться в сессию</translation></message>
+    <message><source>Continue</source><translation>Продолжить</translation></message>
+    <message><source>Connect again</source><translation>Подключиться заново</translation></message>
+    <message><source>Rental active</source><translation>Аренда активна</translation></message>
+    <message><source>Rental ended</source><translation>Аренда завершена</translation></message>
+</context>
+<context>
     <name>PcView</name>
+    <message><source>%1 ms</source><translation>%1 мс</translation></message>
+    <message><source>Graphics card</source><translation>Видеокарта</translation></message>
+    <message><source>Processor</source><translation>Процессор</translation></message>
+    <message><source>Installed games</source><translation>Установлено игр</translation></message>
+    <message><source>Ping according to FogHub</source><translation>Пинг по данным FogHub</translation></message>
+    <message><source>My computers</source><translation>Мои компьютеры</translation></message>
+    <message><source>Add PC</source><translation>Добавить ПК</translation></message>
+    <message><source>Checking status…</source><translation>Проверка статуса…</translation></message>
+    <message><source>Pairing required</source><translation>Требуется сопряжение</translation></message>
     <message>
         <location filename="../gui/PcView.qml" line="21"/>
         <source>Computers</source>
@@ -1245,6 +1265,13 @@
         <source>Ctrl+Alt+Shift+Q</source>
         <translation>Ctrl+Alt+Shift+Q</translation>
     </message>
+</context>
+<context>
+    <name>FogHubHomeTools</name>
+    <message><source>FogHub catalog</source><translation>Каталог FogHub</translation></message>
+    <message><source>Sign in</source><translation>Войти</translation></message>
+    <message><source>Profile</source><translation>Профиль</translation></message>
+    <message><source>%1 ₽</source><translation>%1 ₽</translation></message>
 </context>
 <context>
     <name>main</name>

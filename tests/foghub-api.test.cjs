@@ -23,6 +23,17 @@ function client() {
         }
     }
     Transport.DONE = 4;
+    const gameAccount = {
+        getGameCatalog(path) {
+            xhr = {
+                url: new URL(path, "https://foghub.ru/gamer/"),
+                completed: {connect(callback) { xhr.receive = callback; }},
+                reply(status, body) { this.receive(status, JSON.stringify(body)); },
+                abort() { this.reply(0, null); }
+            };
+            return xhr;
+        }
+    };
     const api = vm.createContext({
         XMLHttpRequest: Transport,
         qsTr: text => ({arg: value => text.replace("%1", String(value))})
@@ -36,11 +47,28 @@ function client() {
         start(kind, options) {
             const calls = [];
             xhr = null;
-            const handle = api.request(kind, options, (error, result) => calls.push({ error, result }));
+            const handle = api.request(kind, options, (error, result) => calls.push({ error, result }), gameAccount);
             return { calls, handle, xhr };
         }
     };
 }
+
+test("saved PC card reads metadata by ID independently of host availability", () => {
+    const api = client();
+    const { xhr, calls } = api.start("pcCard", { id: 17 });
+    assert.equal(xhr.url.pathname, "/gamer/pc/view");
+    assert.equal(xhr.url.searchParams.get("id"), "17");
+    assert.equal(xhr.url.searchParams.has("expand"), false);
+    xhr.reply(200, { pc: { id: 17, status: 0, ping: 2, game_count: 0, cpu: " Ryzen ", gpu: "RTX" } });
+    assert.deepEqual({ ...calls[0].result }, { id: 17, ping: 2, games: 0, cpu: "Ryzen", gpu: "RTX" });
+    const missing = api.start("pcCard", { id: 17 });
+    missing.xhr.reply(200, { pc: { id: 17, ping: -1 } });
+    assert.equal(missing.calls[0].result.ping, null);
+    assert.equal(missing.calls[0].result.games, null);
+    const mismatch = api.start("pcCard", { id: 17 });
+    mismatch.xhr.reply(200, { pc: { id: 18 } });
+    assert.ok(mismatch.calls[0].error);
+});
 
 test("catalog pages and filtered collections use the list envelope and FogHub PC count", () => {
     const { xhr, calls } = client().start("games", { mode: 1, query: " co ", page: 2 });

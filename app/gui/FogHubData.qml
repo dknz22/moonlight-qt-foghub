@@ -1,9 +1,13 @@
 import QtQuick 2.9
+import FogHubAccount 1.0 as Backend
 import "FogHubApi.js" as Api
 
 QtObject {
     property string kind
-    property var options: ({})
+    property var options: null
+    readonly property var gameAccount: kind === "games" || kind === "game" ? Backend.FogHubAccount : null
+    readonly property bool signedIn: !!gameAccount && gameAccount.state === "signedIn"
+    onSignedInChanged: { if (options) start(options) }
     property bool busy: false
     property bool failed: false
     property bool more: false
@@ -27,6 +31,7 @@ QtObject {
 
     function clear() {
         cancel()
+        options = null
         rows.clear()
         loadedIds = new Set()
         failed = false
@@ -104,7 +109,7 @@ QtObject {
             refreshing = false
             busy = false
             if (staged) replaced()
-        })
+        }, gameAccount)
         if (!completed && token === generation) pending = handle
     }
 

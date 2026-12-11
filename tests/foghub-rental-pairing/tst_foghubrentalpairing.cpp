@@ -120,7 +120,10 @@ private slots:
         Fixture f;
         QVERIFY(!f.hint());
         QVERIFY(!FogHubRentalPairing::isSavedCloudHost(f.host.uuid, f.host.serverCert));
+        QCOMPARE(FogHubRentalPairing::savedCloudPcId(f.host.uuid, f.host.serverCert), 0);
         f.bind();
+        QCOMPARE(FogHubRentalPairing::savedCloudPcId(f.host.uuid, f.host.serverCert), 8);
+        QCOMPARE(FogHubRentalPairing::savedCloudPcId(f.host.uuid, fixtureCert(true)), 0);
         QVERIFY(f.hint());
         QVERIFY(FogHubRentalPairing::isSavedCloudHost(f.host.uuid, f.host.serverCert));
         QVERIFY(!FogHubRentalPairing::isSavedCloudHost("other", f.host.serverCert));
@@ -144,6 +147,7 @@ private slots:
         Fixture f;
         f.bind();
         f.settings.setValue("foghub/pairedHosts/2/9", f.settings.value(bindingKey));
+        QCOMPARE(FogHubRentalPairing::savedCloudPcId(f.host.uuid, f.host.serverCert), 0);
         QVERIFY(!f.hint());
         QVERIFY(FogHubRentalPairing::isSavedCloudHost(f.host.uuid, f.host.serverCert));
         QCOMPARE(f.manager.discoveries + f.manager.pairings, 0);

@@ -1,43 +1,37 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
+import QtQuick.Window 2.2
 
 import ComputerModel 1.0
+import FogHubAccount 1.0 as FogHub
 
 import ComputerManager 1.0
 import StreamingPreferences 1.0
 import SystemProperties 1.0
-import SdlGamepadKeyNavigation 1.0
 
-CenteredGridView {
-    property ComputerModel computerModel : createModel()
+FocusScope {
+    id: page
+    property ComputerModel computerModel: createModel()
+    // Keep hardware and game counts when delegates scroll out of view.
+    property var knownSpecs: ({})
+    readonly property int gutter: width < 600 ? 16 : width < 1100 ? 28 : 40
+    objectName: qsTr("My computers")
+    signal addPcRequested()
+    signal toolbarRequested()
 
-    id: pcGrid
-    focus: true
-    activeFocusOnTab: true
-    topMargin: 20
-    bottomMargin: 5
-    cellWidth: 310; cellHeight: 330;
-    objectName: qsTr("Computers")
-
-    Component.onCompleted: {
-        // Don't show any highlighted item until interacting with them.
-        // We do this here instead of onActivated to avoid losing the user's
-        // selection when backing out of a different page of the app.
-        currentIndex = -1
+    function focusComputers() {
+        (pcGrid.count ? pcGrid : addButton).forceActiveFocus(Qt.TabFocusReason)
     }
 
     // Note: Any initialization done here that is critical for streaming must
     // also be done in CliStartStreamSegue.qml, since this code does not run
     // for command-line initiated streams.
     StackView.onActivated: {
+        if (computerModel.refreshFogHubBindings) computerModel.refreshFogHubBindings()
         // Setup signals on CM
         ComputerManager.computerAddCompleted.connect(addComplete)
-
-        // Highlight the first item if a gamepad is connected
-        if (currentIndex === -1 && SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
-            currentIndex = 0
-        }
+        if (!pcGrid.count) addButton.forceActiveFocus(Qt.TabFocusReason)
     }
 
     StackView.onDeactivating: {
@@ -75,225 +69,383 @@ CenteredGridView {
 
     function createModel()
     {
-        var model = Qt.createQmlObject('import ComputerModel 1.0; ComputerModel {}', parent, '')
+        var model = Qt.createQmlObject('import ComputerModel 1.0; ComputerModel {}', page, '')
         model.initialize(ComputerManager)
         model.pairingCompleted.connect(pairingComplete)
         model.connectionTestCompleted.connect(testConnectionDialog.connectionTestComplete)
         return model
     }
 
-    Row {
-        id: discoveryStatus
-        anchors.centerIn: parent
-        spacing: 5
-        visible: pcGrid.count === 0
+    Rectangle { anchors.fill: parent; color: "#181B20" }
 
+    RowLayout {
+        id: heading
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.leftMargin: page.gutter
+        anchors.rightMargin: page.gutter
+        anchors.topMargin: page.width < 600 ? 18 : 28
+        spacing: 12
+        Text {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            text: page.objectName
+            font.pixelSize: page.width < 600 ? 24 : 32
+            font.weight: Font.Bold
+            color: "#FFFFFF"
+            wrapMode: Text.Wrap
+        }
+        FogHubButton {
+            id: addButton
+            objectName: "homeAddPc"
+            text: qsTr("Add PC")
+            accent: true
+            leadingIcon: "../res/foghub_add_pc.svg"
+            onClicked: page.addPcRequested()
+            Keys.onUpPressed: page.toolbarRequested()
+            Keys.onDownPressed: (pcGrid.count ? pcGrid : cloudButton).forceActiveFocus(Qt.TabFocusReason)
+        }
+    }
+
+    ColumnLayout {
+        anchors.centerIn: pcGrid
+        width: Math.min(pcGrid.width, 500)
+        spacing: 12
+        visible: pcGrid.count === 0
         BusyIndicator {
-            id: searchSpinner
+            Layout.alignment: Qt.AlignHCenter
             visible: StreamingPreferences.enableMdns
             running: visible
         }
-
-        Label {
-            height: searchSpinner.height
-            elide: Label.ElideRight
+        Text {
+            Layout.fillWidth: true
             text: StreamingPreferences.enableMdns ? qsTr("Searching for compatible hosts on your local network...")
                                                   : qsTr("Automatic PC discovery is disabled. Add your PC manually.")
-            font.pointSize: 20
-            verticalAlignment: Text.AlignVCenter
-            wrapMode: Text.Wrap
-        }
-    }
-
-    FogHubButton {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: discoveryStatus.bottom
-        anchors.topMargin: 12
-        visible: pcGrid.count === 0
-        text: qsTr("Choose a cloud PC")
-        accent: true
-        onClicked: stackView.push("qrc:/gui/FogHubTabs.qml", { currentTab: 1 })
-    }
-
-    model: computerModel
-
-    delegate: NavigableItemDelegate {
-        width: 300; height: 320;
-        grid: pcGrid
-
-        property alias pcContextMenu : pcContextMenuLoader.item
-
-        Image {
-            id: pcIcon
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: "qrc:/res/desktop_windows-48px.svg"
-            sourceSize {
-                width: 200
-                height: 200
-            }
-        }
-
-        Image {
-            // TODO: Tooltip
-            id: stateIcon
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: !model.online ? -18 : -16
-            visible: !model.statusUnknown && (!model.online || !model.paired)
-            source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
-            sourceSize {
-                width: !model.online ? 75 : 70
-                height: !model.online ? 75 : 70
-            }
-        }
-
-        BusyIndicator {
-            id: statusUnknownSpinner
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: -15
-            width: 75
-            height: 75
-            visible: model.statusUnknown
-            running: visible
-        }
-
-        Label {
-            id: pcNameText
-            text: model.name
-
-            width: parent.width
-            anchors.top: pcIcon.bottom
-            anchors.bottom: parent.bottom
-            font.pointSize: 30
+            color: "#BCBEC5"
+            font.pixelSize: 16
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            elide: Text.ElideRight
         }
+        FogHubButton {
+            id: cloudButton
+            Layout.alignment: Qt.AlignHCenter
+            text: qsTr("Choose a cloud PC")
+            onClicked: stackView.push("qrc:/gui/FogHubTabs.qml", {currentTab: 1})
+            KeyNavigation.up: addButton
+        }
+    }
 
-        // Display a tooltip with the full name if it's truncated
-        ToolTip.text: model.name
-        ToolTip.delay: 1000
-        ToolTip.timeout: 5000
-        ToolTip.visible: (hovered || highlighted) && pcNameText.truncated
+    GridView {
+        id: pcGrid
+        objectName: "homePcGrid"
+        anchors.top: heading.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: page.gutter
+        anchors.rightMargin: page.gutter
+        anchors.topMargin: page.width < 600 ? 18 : 30
+        clip: true
+        visible: count > 0
+        focus: true
+        activeFocusOnTab: true
+        boundsBehavior: Flickable.StopAtBounds
+        readonly property int gap: page.width < 600 ? 12 : 20
+        readonly property int columns: Math.max(1, Math.floor((width + gap) / (240 + gap)))
+        cellWidth: Math.min(328, Math.floor(width / columns))
+        readonly property int baseHeight: Math.round(tileWidth * 0.30) + 168
+        readonly property int footerHeight: Array.prototype.reduce.call(contentItem.children, function(maximum, child) {
+            return Math.max(maximum, child.rentalHeight || 0)
+        }, 0)
+        cellHeight: baseHeight + footerHeight + gap
+        readonly property int tileWidth: Math.max(1, cellWidth - (columns > 1 ? gap : 0))
+        model: page.computerModel
+        ScrollBar.vertical: ScrollBar {}
 
-        Loader {
-            id: pcContextMenuLoader
-            asynchronous: true
-            sourceComponent: NavigableMenu {
-                id: pcContextMenu
-                initiator: pcContextMenuLoader.parent
-                MenuItem {
-                    text: qsTr("PC Status: %1").arg(model.online ? qsTr("Online") : qsTr("Offline"))
-                    font.bold: true
-                    enabled: false
+        delegate: NavigableItemDelegate {
+            id: tile
+            readonly property int rowIndex: index
+            width: pcGrid.tileWidth
+            readonly property int rentalHeight: rental.item && rental.item.implicitHeight ? rental.item.implicitHeight + 12 : 0
+            height: pcGrid.baseHeight + rentalHeight
+            grid: pcGrid
+            hoverEnabled: true
+            padding: 0
+            property alias pcContextMenu: pcContextMenuLoader.item
+            readonly property string status: model.statusUnknown ? qsTr("Checking status…") :
+                    !model.online ? qsTr("Offline") : !model.paired ? qsTr("Pairing required") : qsTr("Online")
+            readonly property int cloudId: Number(model.fogHubPcId) || 0
+            readonly property bool loadStats: page.visible && cloudId > 0
+            readonly property var specs: stats.value || page.knownSpecs[cloudId] || ({})
+            readonly property var ping: stats.value && !stats.failed ? stats.value.ping : null
+            readonly property string pingText: ping === null ? "—" : qsTr("%1 ms").arg(ping)
+            readonly property var specRows: [
+                { label: qsTr("Graphics card"), value: specs.gpu || "—" },
+                { label: qsTr("Processor"), value: specs.cpu || "—" },
+                { label: qsTr("Installed games"), value: specs.games != null ? String(specs.games) : "—" }
+            ]
+            Accessible.name: model.name + ", " + status + ", " + qsTr("Ping according to FogHub") + " " + pingText
+                             + ", " + specRows.map(function(row) { return row.label + " " + row.value }).join(", ")
+            FogHubData {
+                id: stats
+                kind: "pcCard"
+                property int requestedId: tile.loadStats ? tile.cloudId : 0
+                function loadCard() {
+                    if (requestedId) start({ id: requestedId })
+                    else clear()
                 }
-                NavigableMenuItem {
-                    text: qsTr("View All Apps")
-                    onTriggered: {
+                onRequestedIdChanged: loadCard()
+                Component.onCompleted: { if (requestedId && !options) loadCard() }
+                onValueChanged: {
+                    if (value) page.knownSpecs[value.id] = { gpu: value.gpu, cpu: value.cpu, games: value.games }
+                }
+            }
+            Timer {
+                interval: 60000
+                repeat: true
+                running: tile.loadStats
+                onTriggered: { if (!stats.busy) stats.refresh() }
+            }
+            background: Rectangle {
+                radius: 10
+                color: tile.hovered ? "#30353C" : "#25292F"
+                border.width: tile.highlighted ? 2 : 1
+                border.color: tile.highlighted ? "#83EACE" : "#454B53"
+            }
+            contentItem: Item {
+                Image {
+                    id: pcArt
+                    x: 2; y: 2; width: parent.width - 4
+                    height: Math.round(pcGrid.tileWidth * 0.30)
+                    source: "../res/foghub_workstation.svg"
+                    fillMode: Image.PreserveAspectFit
+                    sourceSize.width: Math.max(1, Math.round(width * Screen.devicePixelRatio))
+                }
+                Rectangle { anchors.top: pcArt.bottom; x: 2; width: parent.width - 4; height: 1; color: "#343940" }
+                Text {
+                    id: pcNameText
+                    x: 18; anchors.top: pcArt.bottom; anchors.topMargin: 12
+                    width: parent.width - 36
+                    text: model.name
+                    textFormat: Text.PlainText
+                    color: "white"; font.pixelSize: 20; font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+                RowLayout {
+                    id: statusRow
+                    x: pcNameText.x; width: pcNameText.width
+                    anchors.top: pcNameText.bottom; anchors.topMargin: 4; spacing: 6
+                    Rectangle {
+                        implicitWidth: 9; implicitHeight: 9; radius: 5
+                        color: model.statusUnknown || !model.online ? "#989EA6" : !model.paired ? "#F8BF55" : "#83EACE"
+                    }
+                    Text {
+                        Layout.fillWidth: true; Layout.minimumWidth: 0
+                        text: tile.status; color: "#BCBEC5"; font.pixelSize: 14; elide: Text.ElideRight
+                    }
+                    MouseArea {
+                        id: pingHover
+                        implicitWidth: pingContent.implicitWidth
+                        implicitHeight: pingContent.implicitHeight
+                        acceptedButtons: Qt.NoButton
+                        hoverEnabled: true
+                        Row {
+                            id: pingContent
+                            spacing: 5
+                            Row {
+                                height: 10; spacing: 2; anchors.verticalCenter: parent.verticalCenter
+                                Repeater {
+                                    model: 3
+                                    Rectangle {
+                                        width: 3; height: 4 + index * 3; radius: 1
+                                        anchors.bottom: parent.bottom
+                                        color: tile.ping === null ? "#777E85" : "#83EACE"
+                                    }
+                                }
+                            }
+                            Text { text: tile.pingText; color: "#C9D0D3"; font.pixelSize: 14 }
+                        }
+                        ToolTip.text: qsTr("Ping according to FogHub")
+                        ToolTip.visible: pingHover.containsMouse
+                        ToolTip.delay: 350
+                    }
+                }
+                Rectangle {
+                    id: specDivider
+                    x: pcNameText.x; width: pcNameText.width; height: 1; color: "#3A4047"
+                    anchors.top: statusRow.bottom; anchors.topMargin: 10
+                }
+                Column {
+                    x: pcNameText.x; width: pcNameText.width
+                    anchors.top: specDivider.bottom; anchors.topMargin: 8; spacing: 4
+                    Repeater {
+                        model: tile.specRows
+                        RowLayout {
+                            width: parent.width; spacing: 8
+                            Text { text: modelData.label; color: "#AEB5BC"; font.pixelSize: 13 }
+                            Text {
+                                Layout.fillWidth: true; Layout.minimumWidth: 0
+                                text: modelData.value; textFormat: Text.PlainText
+                                color: "#F0F2F3"; font.pixelSize: 14; horizontalAlignment: Text.AlignRight
+                                elide: Text.ElideRight
+                                ToolTip.visible: truncated && specHover.containsMouse
+                                ToolTip.text: text
+                                MouseArea { id: specHover; anchors.fill: parent; acceptedButtons: Qt.NoButton; hoverEnabled: true }
+                            }
+                        }
+                    }
+                }
+            }
+            Loader {
+                id: rental
+                x: 16; y: pcGrid.baseHeight - 2; width: tile.width - 32
+                active: tile.cloudId > 0 && page.StackView.status === StackView.Active &&
+                        FogHub.FogHubAccount.state === "signedIn"
+                sourceComponent: FogHubHomeRental {
+                    pcId: tile.cloudId
+                    tile: rental.parent
+                    account: FogHub.FogHubAccount
+                    onSelected: function(action, sessionId) {
+                        pcGrid.currentIndex = index
+                        pcGrid.forceActiveFocus(Qt.OtherFocusReason)
+                        stackView.push("qrc:/gui/FogHubRentalTerms.qml", {account: account, pcId: pcId,
+                                       pcName: model.name, expectedSessionId: sessionId, homeAction: action})
+                    }
+                }
+            }
+            downTarget: rental.item ? rental.item.firstButton : null
+            Keys.onUpPressed: {
+                if (index < pcGrid.columns) addButton.forceActiveFocus(Qt.TabFocusReason)
+                else pcGrid.moveCurrentIndexUp()
+            }
+
+            // Display a tooltip with the full name if it's truncated
+            ToolTip.text: model.name
+            ToolTip.delay: 1000
+            ToolTip.timeout: 5000
+            ToolTip.visible: (hovered || highlighted) && pcNameText.truncated
+
+            Loader {
+                id: pcContextMenuLoader
+                asynchronous: true
+                sourceComponent: NavigableMenu {
+                    id: pcContextMenu
+                    initiator: pcContextMenuLoader.parent
+                    MenuItem {
+                        text: qsTr("PC Status: %1").arg(model.online ? qsTr("Online") : qsTr("Offline"))
+                        font.bold: true
+                        enabled: false
+                    }
+                    NavigableMenuItem {
+                        text: qsTr("View All Apps")
+                        onTriggered: {
+                            var component = Qt.createComponent("AppView.qml")
+                            var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name, "showHiddenGames": true})
+                            stackView.push(appView)
+                        }
+                        visible: model.online && model.paired
+                    }
+                    NavigableMenuItem {
+                        text: qsTr("Wake PC")
+                        onTriggered: computerModel.wakeComputer(index)
+                        visible: !model.online && model.wakeable
+                    }
+                    NavigableMenuItem {
+                        text: qsTr("Test Network")
+                        onTriggered: {
+                            computerModel.testConnectionForComputer(index)
+                            testConnectionDialog.open()
+                        }
+                    }
+
+                    NavigableMenuItem {
+                        text: qsTr("Rename PC")
+                        onTriggered: {
+                            renamePcDialog.pcIndex = index
+                            renamePcDialog.originalName = model.name
+                            renamePcDialog.open()
+                        }
+                    }
+                    NavigableMenuItem {
+                        text: qsTr("Delete PC")
+                        onTriggered: {
+                            deletePcDialog.pcIndex = index
+                            deletePcDialog.pcName = model.name
+                            deletePcDialog.open()
+                        }
+                    }
+                    NavigableMenuItem {
+                        text: qsTr("View Details")
+                        onTriggered: {
+                            showPcDetailsDialog.pcDetails = model.details
+                            showPcDetailsDialog.open()
+                        }
+                    }
+                }
+            }
+
+            onClicked: {
+                pcGrid.currentIndex = index
+                pcGrid.forceActiveFocus(Qt.OtherFocusReason)
+                if (model.online) {
+                    if (!model.serverSupported) {
+                        errorDialog.text = qsTr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.").arg(model.name)
+                        errorDialog.helpText = ""
+                        errorDialog.open()
+                    }
+                    else if (model.paired) {
+                        // go to game view
                         var component = Qt.createComponent("AppView.qml")
-                        var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name, "showHiddenGames": true})
+                        var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name})
                         stackView.push(appView)
                     }
-                    visible: model.online && model.paired
-                }
-                NavigableMenuItem {
-                    text: qsTr("Wake PC")
-                    onTriggered: computerModel.wakeComputer(index)
-                    visible: !model.online && model.wakeable
-                }
-                NavigableMenuItem {
-                    text: qsTr("Test Network")
-                    onTriggered: {
-                        computerModel.testConnectionForComputer(index)
-                        testConnectionDialog.open()
-                    }
-                }
+                    else {
+                        var pin = computerModel.generatePinString()
 
-                NavigableMenuItem {
-                    text: qsTr("Rename PC")
-                    onTriggered: {
-                        renamePcDialog.pcIndex = index
-                        renamePcDialog.originalName = model.name
-                        renamePcDialog.open()
+                        // Kick off pairing in the background
+                        computerModel.pairComputer(index, pin)
+
+                        // Display the pairing dialog
+                        pairDialog.pin = pin
+                        pairDialog.open()
                     }
-                }
-                NavigableMenuItem {
-                    text: qsTr("Delete PC")
-                    onTriggered: {
-                        deletePcDialog.pcIndex = index
-                        deletePcDialog.pcName = model.name
-                        deletePcDialog.open()
-                    }
-                }
-                NavigableMenuItem {
-                    text: qsTr("View Details")
-                    onTriggered: {
-                        showPcDetailsDialog.pcDetails = model.details
-                        showPcDetailsDialog.open()
-                    }
+                } else if (!model.online) {
+                    // Using open() here because it may be activated by keyboard
+                    pcContextMenu.open()
                 }
             }
-        }
 
-        onClicked: {
-            if (model.online) {
-                if (!model.serverSupported) {
-                    errorDialog.text = qsTr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.").arg(model.name)
-                    errorDialog.helpText = ""
-                    errorDialog.open()
-                }
-                else if (model.paired) {
-                    // go to game view
-                    var component = Qt.createComponent("AppView.qml")
-                    var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name})
-                    stackView.push(appView)
+            onPressAndHold: {
+                // popup() ensures the menu appears under the mouse cursor
+                if (pcContextMenu.popup) {
+                    pcContextMenu.popup()
                 }
                 else {
-                    var pin = computerModel.generatePinString()
-
-                    // Kick off pairing in the background
-                    computerModel.pairComputer(index, pin)
-
-                    // Display the pairing dialog
-                    pairDialog.pin = pin
-                    pairDialog.open()
+                    // Qt 5.9 doesn't have popup()
+                    pcContextMenu.open()
                 }
-            } else if (!model.online) {
-                // Using open() here because it may be activated by keyboard
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton;
+                onClicked: {
+                    parent.pressAndHold()
+                }
+            }
+
+            Keys.onMenuPressed: {
+                // We must use open() here so the menu is positioned on
+                // the ItemDelegate and not where the mouse cursor is
                 pcContextMenu.open()
             }
-        }
 
-        onPressAndHold: {
-            // popup() ensures the menu appears under the mouse cursor
-            if (pcContextMenu.popup) {
-                pcContextMenu.popup()
+            Keys.onDeletePressed: {
+                deletePcDialog.pcIndex = index
+                deletePcDialog.pcName = model.name
+                deletePcDialog.open()
             }
-            else {
-                // Qt 5.9 doesn't have popup()
-                pcContextMenu.open()
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.RightButton;
-            onClicked: {
-                parent.pressAndHold()
-            }
-        }
-
-        Keys.onMenuPressed: {
-            // We must use open() here so the menu is positioned on
-            // the ItemDelegate and not where the mouse cursor is
-            pcContextMenu.open()
-        }
-
-        Keys.onDeletePressed: {
-            deletePcDialog.pcIndex = index
-            deletePcDialog.pcName = model.name
-            deletePcDialog.open()
         }
     }
 
@@ -417,5 +569,4 @@ CenteredGridView {
         standardButtons: Dialog.Ok
     }
 
-    ScrollBar.vertical: ScrollBar {}
 }

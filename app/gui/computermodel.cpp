@@ -1,4 +1,5 @@
 #include "computermodel.h"
+#include "backend/foghubrentalpairing.h"
 
 #include <QRunnable>
 #include <QThreadPool>
@@ -17,6 +18,12 @@ void ComputerModel::initialize(ComputerManager* computerManager)
     m_Computers = m_ComputerManager->getComputers();
 }
 
+void ComputerModel::refreshFogHubBindings()
+{
+    if (!m_Computers.isEmpty())
+        emit dataChanged(index(0), index(m_Computers.size() - 1), {FogHubPcIdRole});
+}
+
 QVariant ComputerModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid()) {
@@ -31,6 +38,8 @@ QVariant ComputerModel::data(const QModelIndex& index, int role) const
     switch (role) {
     case NameRole:
         return computer->name;
+    case FogHubPcIdRole:
+        return FogHubRentalPairing::savedCloudPcId(computer->uuid, computer->serverCert);
     case OnlineRole:
         return computer->state == NvComputer::CS_ONLINE;
     case PairedRole:
@@ -104,6 +113,7 @@ QHash<int, QByteArray> ComputerModel::roleNames() const
     QHash<int, QByteArray> names;
 
     names[NameRole] = "name";
+    names[FogHubPcIdRole] = "fogHubPcId";
     names[OnlineRole] = "online";
     names[PairedRole] = "paired";
     names[BusyRole] = "busy";

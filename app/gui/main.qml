@@ -7,6 +7,7 @@ import QtQuick.Controls.Material 2.2
 import ComputerManager 1.0
 import AutoUpdateChecker 1.0
 import FogHubUpdater 1.0
+import FogHubAccount 1.0 as Accounts
 import StreamingPreferences 1.0
 import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
@@ -302,6 +303,22 @@ ApplicationWindow {
 
     header: ToolBar {
         id: toolBar
+        readonly property bool home: stackView.currentItem instanceof PcView
+        property Item returnControl
+        Connections {
+            target: toolBar.home ? stackView.currentItem : null
+            function onAddPcRequested() { addPcDialog.open() }
+            function onToolbarRequested() { homeTools.catalogButton.forceActiveFocus(Qt.TabFocusReason) }
+        }
+        Connections {
+            target: stackView
+            function onBusyChanged() {
+                if (!stackView.busy && toolBar.home && toolBar.returnControl) {
+                    toolBar.returnControl.forceActiveFocus(Qt.TabFocusReason)
+                    toolBar.returnControl = null
+                }
+            }
+        }
         readonly property Item historyTabs: stackView.currentItem instanceof FogHubHistory
                                             ? stackView.find(function(item) { return item instanceof FogHubTabs })
                                             : null
@@ -312,13 +329,14 @@ ApplicationWindow {
 
         Rectangle {
             anchors.fill: parent
-            visible: window.inFogHub
-            color: "#1B1D22"
+            visible: window.inFogHub || toolBar.home
+            color: toolBar.home ? "#24272D" : "#1B1D22"
+            Rectangle { visible: toolBar.home; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#41454D" }
         }
 
         Label {
             id: titleLabel
-            visible: toolBar.width > 700 && !toolBar.historyTabs
+            visible: toolBar.width > 700 && !toolBar.historyTabs && !toolBar.home
             anchors.fill: parent
             text: stackView.currentItem.objectName
             font.pointSize: 20
@@ -344,9 +362,9 @@ ApplicationWindow {
 
         RowLayout {
             visible: !toolBar.historyTabs
-            spacing: 10
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            spacing: toolBar.home && toolBar.width < 600 ? 2 : 10
+            anchors.leftMargin: toolBar.home && toolBar.width >= 600 ? 22 : 10
+            anchors.rightMargin: toolBar.home && toolBar.width >= 600 ? 16 : 10
             anchors.fill: parent
 
             NavigableToolButton {
@@ -366,6 +384,7 @@ ApplicationWindow {
             // we need to ensure the toolbar controls don't collide
             Label {
                 id: titleRowLabel
+                visible: !toolBar.home
                 font.pointSize: titleLabel.font.pointSize
                 elide: Label.ElideRight
                 horizontalAlignment: Qt.AlignHCenter
@@ -422,17 +441,19 @@ ApplicationWindow {
                 Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocusReason)
             }
 
-            NavigableToolButton {
-                id: fogHubButton
-                visible: stackView.currentItem instanceof PcView
-                iconSource: "qrc:/res/foghub.png"
-                icon.color: "white"
-                Accessible.name: qsTr("Open FogHub games")
-                ToolTip.visible: hovered
-                ToolTip.delay: 700
-                ToolTip.text: Accessible.name
-                onClicked: stackView.push("qrc:/gui/FogHubTabs.qml")
-                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+            FogHubHomeTools {
+                id: homeTools
+                visible: toolBar.home
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                account: visible ? Accounts.FogHubAccount : null
+                onTabRequested: function(tab) {
+                    if (stackView.busy) return
+                    toolBar.returnControl = tab === 2 ? accountButton : catalogButton
+                    stackView.push("qrc:/gui/FogHubTabs.qml", {currentTab: tab})
+                }
+                Keys.onRightPressed: aboutFogHubButton.forceActiveFocus(Qt.TabFocusReason)
+                Keys.onDownPressed: stackView.currentItem.focusComputers()
             }
 
             NavigableToolButton {
@@ -444,48 +465,18 @@ ApplicationWindow {
                 ToolTip.visible: hovered
                 ToolTip.delay: 700
                 ToolTip.text: Accessible.name
-                property bool restoreFocus: false
                 onClicked: {
                     if (stackView.busy || !visible) return
-                    restoreFocus = true
+                    toolBar.returnControl = aboutFogHubButton
                     stackView.push("qrc:/gui/FogHubAbout.qml")
                 }
-                Connections {
-                    target: stackView
-                    function onBusyChanged() {
-                        if (!stackView.busy && aboutFogHubButton.visible && aboutFogHubButton.restoreFocus) {
-                            aboutFogHubButton.restoreFocus = false
-                            aboutFogHubButton.forceActiveFocus(Qt.TabFocusReason)
-                        }
-                    }
-                }
-                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+                Keys.onLeftPressed: homeTools.accountButton.forceActiveFocus(Qt.TabFocusReason)
+                Keys.onDownPressed: stackView.currentItem.focusComputers()
             }
 
-            NavigableToolButton {
-                id: addPcButton
-                visible: stackView.currentItem instanceof PcView
-
-                iconSource:  "qrc:/res/ic_add_to_queue_white_48px.svg"
-
-                ToolTip.delay: 1000
-                ToolTip.timeout: 3000
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Add PC manually") + (newPcShortcut.nativeText ? (" ("+newPcShortcut.nativeText+")") : "")
-
-                Shortcut {
-                    id: newPcShortcut
-                    sequence: StandardKey.New
-                    onActivated: addPcButton.clicked()
-                }
-
-                onClicked: {
-                    addPcDialog.open()
-                }
-
-                Keys.onDownPressed: {
-                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-                }
+            Shortcut {
+                sequences: [StandardKey.New]
+                onActivated: addPcDialog.open()
             }
 
             NavigableToolButton {
@@ -550,7 +541,10 @@ ApplicationWindow {
 
                 iconSource:  "qrc:/res/settings.svg"
 
-                onClicked: navigateTo("qrc:/gui/SettingsView.qml", SettingsView)
+                onClicked: {
+                    if (toolBar.home) toolBar.returnControl = settingsButton
+                    navigateTo("qrc:/gui/SettingsView.qml", SettingsView)
+                }
 
                 Keys.onDownPressed: {
                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)

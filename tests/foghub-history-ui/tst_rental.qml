@@ -551,6 +551,44 @@ Item {
             quote.setActive(875)
             tryCompare(resume, "activeFocus", true)
         }
+        function test_homeRepeat_data() {
+            return [{tag:"resume", action:"continue", supportsResume:true, review:true},
+                    {tag:"fresh", action:"fresh", supportsResume:false, review:true},
+                    {tag:"resume-no-longer-available", action:"continue", supportsResume:false, review:false}]
+        }
+        function test_homeRepeat(data) {
+            var page = stackView.push("FogHubRentalTerms.qml", {pcId:17, pcName:"Saved PC",
+                                      account:Backend.FogHubAccount, homeAction:data.action})
+            var quote = control(page, "quoteStub")
+            var pairing = control(page, "pairingStub")
+            pairing.savedHost = true
+            page.needsLoad = true
+            page.loadIfNeeded()
+            tryVerify(function() {return quote.loads > 0 && page.current})
+            compare(quote.hint, data.action === "continue")
+            quote.resume = data.supportsResume
+            quote.requiresPin = !data.supportsResume
+            quote.respond("ready", "Saved PC", 8000, 3400, 25, 0)
+            tryCompare(page, "homeAction", "")
+            var dialog = control(page, "rentalConfirmation")
+            compare(dialog.visible, data.review)
+            if (data.review) compare(dialog.offer.resume, data.supportsResume)
+            compare(quote.confirmations, 0)
+            compare(pairing.requests, 0)
+        }
+        function test_homeActiveReturn() {
+            var page = stackView.push("FogHubRentalTerms.qml", {pcId:17, expectedSessionId:875, homeAction:"return",
+                                      account:Backend.FogHubAccount})
+            var quote = control(page, "quoteStub")
+            tryCompare(quote, "requestedSessionId", 875)
+            var pairing = control(page, "pairingStub")
+            pairing.savedHost = true
+            quote.setActive(875)
+            tryCompare(quote, "accessRequests", 1)
+            quote.finishActiveAccess()
+            compare(pairing.openCalls, 1)
+            compare(quote.confirmations, 0)
+        }
         function test_resumeFromHistory() {
             var route = stackView.push("FogHubRentalTerms.qml", {pcId: 17, expectedSessionId: 875,
                                        pcName: "History PC", account: Backend.FogHubAccount})

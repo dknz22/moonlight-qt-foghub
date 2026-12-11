@@ -9,6 +9,20 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class QUrlQuery;
 
+class FogHubGameReply : public QObject
+{
+    Q_OBJECT
+public:
+    explicit FogHubGameReply(QNetworkReply* reply);
+    Q_INVOKABLE void abort();
+
+signals:
+    void completed(int status, const QString& body);
+
+private:
+    QNetworkReply* m_Reply;
+};
+
 class FogHubAccount : public QObject
 {
     Q_OBJECT
@@ -35,6 +49,7 @@ public:
     Q_INVOKABLE void cancelCode();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void logout();
+    Q_INVOKABLE QObject* getGameCatalog(const QString& path);
 
 signals:
     void stateChanged();

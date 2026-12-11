@@ -475,12 +475,21 @@ FogHubHistoryPage {
                     }
                     Connections {
                         target: recent.item
+                        function onControlFocused(control) { scroll.reveal(control) }
+                        function onSessionRequested(session, historyModel) {
+                            var id = session.id
+                            page.profileEntry = Qt.binding(function() {
+                                return recent.item ? recent.item.rowForSession(id) : balance
+                            })
+                            stackView.push("qrc:/gui/FogHubSessionDetail.qml", {
+                                history: historyModel, sessionId: id, pcId: session.pc_id, fromProfile: true
+                            })
+                        }
                         function onHistoryRequested() {
                             page.profileEntry = page.historyEntry
                             stackView.push("qrc:/gui/FogHubHistory.qml", {account: page.account})
                         }
                     }
-                    onActiveFocusChanged: if (activeFocus) scroll.reveal(page.historyEntry)
                     Keys.onLeftPressed: function(event) {
                         if (page.sideBySide) balance.forceActiveFocus(Qt.TabFocusReason)
                         else event.accepted = false

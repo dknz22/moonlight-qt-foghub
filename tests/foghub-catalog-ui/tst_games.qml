@@ -2,6 +2,7 @@ import QtQuick 2.9
 import QtQuick.Controls 2.5
 import QtQuick.Window 2.2
 import QtTest 1.2
+import FogHubAccount 1.0 as Backend
 import "../../app/gui/FogHubApi.js" as Api
 
 Item {
@@ -52,6 +53,7 @@ Item {
             browser.clear(StackView.Immediate)
             wait(0)
             Api.request = originalRequest
+            Backend.FogHubAccount.state = "signedIn"
         }
         function open(w) {
             harness.Window.window.width = harness.width = w
@@ -83,6 +85,27 @@ Item {
             compare(grid.columns, 7)
             harness.Window.window.width = harness.width = 360
             tryCompare(grid, "columns", 2)
+        }
+
+        function test_searchFollowsAccount() {
+            Backend.FogHubAccount.state = "signedOut"
+            open(900)
+            search.text = "Grand Theft Auto VI"
+            tryVerify(function() { return last().params.query === search.text })
+            var guest = last()
+            Backend.FogHubAccount.state = "signedIn"
+            tryVerify(function() { return last() !== guest })
+            verify(guest.stopped)
+            compare(last().params.query, "Grand Theft Auto VI")
+            respond(last(), [{id:61, name:"Grand Theft Auto VI"}], false)
+            respond(guest, [], false)
+            compare(grid.count, 1)
+            compare(page.idAt(0), 61)
+            var personal = last()
+            Backend.FogHubAccount.state = "signedOut"
+            tryVerify(function() { return last() !== personal })
+            compare(grid.count, 0)
+            compare(last().params.query, "Grand Theft Auto VI")
         }
 
         function test_scrollBackAndRefresh_data() { return widths() }

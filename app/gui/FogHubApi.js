@@ -81,6 +81,13 @@ function rows(items, convert) {
 function normalize(kind, body, options, path, page) {
     if (!body || (body.result !== undefined && body.result !== "success"))
         throw new Error("Unsuccessful response")
+    if (kind === "pcCard") {
+        var host = body.pc
+        if (!host || host.id !== options.id)
+            throw new Error("Unexpected PC ID")
+        return { id: host.id, cpu: stringValue(host.cpu), gpu: stringValue(host.gpu),
+                 ping: integer(host.ping), games: integer(host.game_count) }
+    }
     if (kind === "game" || kind === "library") {
         var detail = kind === "game" ? game(body.game, true) : pc(body.pc)
         if (detail.id !== options.id)
@@ -139,6 +146,8 @@ function requestPath(kind, options, page) {
     }
     if (!id)
         return ""
+    if (kind === "pcCard")
+        return "pc/view?id=" + id + "&fields=id,cpu,gpu,ping,game_count"
     if (kind === "game")
         return "game/view?id=" + id
     if (kind === "library")
@@ -146,7 +155,7 @@ function requestPath(kind, options, page) {
     return ""
 }
 
-function request(kind, options, callback) {
+function request(kind, options, callback, gameAccount) {
     if (kind === "pcCatalog")
         return requestPcCatalog(options, callback)
     var xhr
@@ -177,17 +186,16 @@ function request(kind, options, callback) {
         finish("invalid-request")
         return handle
     }
-    xhr = new XMLHttpRequest()
-    xhr.onreadystatechange = function() {
-        if (!pending || xhr.readyState !== XMLHttpRequest.DONE)
+    function receive(status, body) {
+        if (!pending)
             return
-        if (xhr.status < 200 || xhr.status >= 300) {
-            finish(xhr.status ? "http-" + xhr.status : "network")
+        if (status < 200 || status >= 300) {
+            finish(status ? "http-" + status : "network")
             return
         }
         var result
         try {
-            result = normalize(kind, JSON.parse(xhr.responseText), options, path, page)
+            result = normalize(kind, JSON.parse(body), options, path, page)
         } catch (error) {
             finish("response")
             return
@@ -195,8 +203,18 @@ function request(kind, options, callback) {
         finish(null, result)
     }
     try {
-        xhr.open("GET", origin + "/gamer/" + path)
-        xhr.send()
+        if (kind === "games" || kind === "game") {
+            xhr = gameAccount.getGameCatalog(path)
+            xhr.completed.connect(receive)
+        } else {
+            xhr = new XMLHttpRequest()
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === XMLHttpRequest.DONE)
+                    receive(xhr.status, xhr.responseText)
+            }
+            xhr.open("GET", origin + "/gamer/" + path)
+            xhr.send()
+        }
     } catch (error) {
         finish("network")
     }

@@ -8,6 +8,7 @@ FogHubHistoryPage {
     property var history
     property var sessionId
     property var pcId
+    property bool fromProfile: false
     property bool openedEndAction: false
     property bool openedRepeatAction: false
     property bool returningFromBookmark: false
@@ -45,6 +46,10 @@ FogHubHistoryPage {
     Component.onCompleted: if (!sessionEnded) history.loadDetail(sessionId, pcId)
 
     function showRelated(filters) {
+        if (fromProfile) {
+            stackView.replace("qrc:/gui/FogHubHistory.qml", { account: history.account, filters: filters })
+            return
+        }
         relatedRequested(filters)
         stackView.pop()
     }
@@ -316,12 +321,13 @@ FogHubHistoryPage {
                 FogHubButton {
                     id: action
                     Layout.alignment: Qt.AlignHCenter
+                    readonly property bool missing: !!page.history && page.history.detailError === "missing"
                     visible: page.sessionEnded || (page.history && !page.history.detailBusy && !!page.history.detailError)
-                    text: page.sessionEnded ? qsTr("Back to profile") :
-                          page.history && page.history.detailError === "missing" ? qsTr("Back to history") : qsTr("Retry")
+                    text: page.sessionEnded || (missing && page.fromProfile) ? qsTr("Back to profile") :
+                          missing ? qsTr("Back to history") : qsTr("Retry")
                     onClicked: {
-                        if (page.sessionEnded) page.profileRequested()
-                        else if (page.history.detailError === "missing") stackView.pop()
+                        if (page.sessionEnded && !page.fromProfile) page.profileRequested()
+                        else if (page.sessionEnded || missing) stackView.pop()
                         else page.history.loadDetail(page.sessionId, page.pcId)
                     }
                 }

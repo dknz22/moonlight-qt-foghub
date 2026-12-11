@@ -3,6 +3,7 @@ import QtQuick.Controls 2.2
 
 ItemDelegate {
     property GridView grid
+    property Item downTarget
 
     highlighted: grid.activeFocus && grid.currentItem === this
 
@@ -13,7 +14,8 @@ ItemDelegate {
         grid.moveCurrentIndexRight()
     }
     Keys.onDownPressed: {
-        grid.moveCurrentIndexDown()
+        if (downTarget && downTarget.enabled) downTarget.forceActiveFocus(Qt.TabFocusReason)
+        else grid.moveCurrentIndexDown()
     }
     Keys.onUpPressed: {
         grid.moveCurrentIndexUp()

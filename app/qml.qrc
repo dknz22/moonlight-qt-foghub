@@ -2,6 +2,8 @@
     <qresource prefix="/">
         <file>gui/main.qml</file>
         <file>gui/PcView.qml</file>
+        <file>gui/FogHubHomeTools.qml</file>
+        <file>gui/FogHubHomeRental.qml</file>
         <file>gui/FogHubApi.js</file>
         <file>gui/FogHubNote.js</file>
         <file>gui/FogHubArt.qml</file>

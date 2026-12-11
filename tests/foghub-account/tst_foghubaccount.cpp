@@ -33,6 +33,31 @@ class AccountTest : public QObject {
 private slots:
     void init() { storedToken.clear(); }
 
+    void catalogReadsFollowLoginAndLogout() {
+        Network network;
+        FogHubAccount account(nullptr, &network);
+        const QStringList routes{"game?mode=1&page=2", "game/search?q=Grand%20Theft%20Auto%20VI", "game/view?id=61"};
+        for (int step = 0; step < 3; ++step) {
+            if (step == 1) {
+                account.login("player", "synthetic");
+                network.latest->finish(200, success());
+            } else if (step == 2) {
+                account.logout();
+            }
+            for (const auto& route : routes) {
+                QVERIFY(account.getGameCatalog(route));
+                const auto request = network.latest->request();
+                QCOMPARE(network.method, QNetworkAccessManager::GetOperation);
+                QCOMPARE(request.url().toEncoded(), "https://foghub.ru/gamer/" + route.toUtf8());
+                QCOMPARE(request.hasRawHeader("Authorization"), step == 1);
+                if (step == 1) QCOMPARE(request.rawHeader("Authorization"), QByteArray("Bearer synthetic-bearer"));
+                network.latest->finish(200);
+            }
+            QVERIFY(!account.getGameCatalog("//example.com/game"));
+            QVERIFY(!account.getGameCatalog("pc/view?id=61"));
+        }
+    }
+
     void signInRefreshAndLogout() {
         Network network;
         FogHubAccount account(nullptr, &network);

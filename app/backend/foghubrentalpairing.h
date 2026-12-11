@@ -21,6 +21,7 @@ public:
 
     QString state() const { return m_State; }
     static bool isSavedCloudHost(const QString& uuid, const QSslCertificate& cert);
+    static int savedCloudPcId(const QString& uuid, const QSslCertificate& cert);
     Q_INVOKABLE bool hasRepeatBinding(QObject* manager, FogHubRentalTerms* terms, int pcId);
     Q_INVOKABLE void startForTerms(QObject* manager, FogHubRentalTerms* terms, QObject* computerList = nullptr);
     Q_INVOKABLE bool hasSavedHost(QObject* manager, FogHubRentalTerms* terms);

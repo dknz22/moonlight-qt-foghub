@@ -16,6 +16,21 @@ FogHubPage {
     property var expectedSessionId: 0
     property var previousSessionId: 0
     property bool reviewEndOnLoad: false
+    property string homeAction: ""
+    function runHomeAction() {
+        if (!homeAction || !current || !signedIn) return
+        if (homeAction === "return" && savedHost && activeRental) {
+            homeAction = ""
+            continueRental()
+        } else if (canReview) {
+            var action = homeAction
+            homeAction = ""
+            if (action === "continue" && canResumeRental) reviewStart()
+            if (action === "fresh" && hadPair && terms.requiresPin) reviewStart()
+        }
+    }
+    onSavedHostChanged: if (homeAction) Qt.callLater(runHomeAction)
+    onCanReviewChanged: if (homeAction) Qt.callLater(runHomeAction)
     property string pcName
     property var pc: null
     property var account: null
@@ -214,6 +229,7 @@ FogHubPage {
     onQuotedChanged: if (quoted) Qt.callLater(rememberRate)
     onRateChanged: if (quoted) Qt.callLater(rememberRate)
     StackView.onDeactivating: {
+        homeAction = ""
         reviewEndOnLoad = false
         if (terms.activeAccessState === "checking" || resumeRequest) needsLoad = true
         cancelActions()
@@ -228,6 +244,7 @@ FogHubPage {
     onSignedInChanged: {
         needsLoad = true
         if (!signedIn) {
+            homeAction = ""
             if (previousSessionId) leftHistoryAccount = true
             replacedRate = lastRate = -1
             selectedPlanId = 0
@@ -249,7 +266,7 @@ FogHubPage {
         if (expectedSessionId) terms.loadSession(pcId, expectedSessionId)
         else {
             hadPair = pairingController.hasRepeatBinding(Native.ComputerManager, terms, pcId)
-            terms.load(pcId, gameId, hadPair)
+            terms.load(pcId, gameId, hadPair && homeAction !== "fresh")
         }
     }
     function rememberRate() {

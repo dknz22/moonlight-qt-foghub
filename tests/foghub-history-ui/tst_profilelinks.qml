@@ -16,7 +16,13 @@ Item {
         function push(url, properties) {
             path = url
             options = properties
+            if (url.endsWith("FogHubSessionDetail.qml") || url.endsWith("FogHubHistory.qml"))
+                return browser.push(Qt.resolvedUrl("../../app/gui/" + url.split("/").pop()), properties)
             return browser.push(destination)
+        }
+        function pop() { return browser.pop() }
+        function replace(url, properties) {
+            return browser.replace(Qt.resolvedUrl("../../app/gui/" + url.split("/").pop()), properties)
         }
     }
     TestCase {
@@ -82,6 +88,41 @@ Item {
                     {tag:"recover", mode:"recover", signedIn:false, width:360},
                     {tag:"profile", mode:"profile", signedIn:true, width:900},
                     {tag:"notifications", mode:"notifications", signedIn:true, width:360}]
+        }
+        function test_openRecent_data() { return test_recentSessions_data() }
+        function test_openRecent(data) {
+            harness.Window.window.width = harness.width = data.width
+            var profile = browser.push(Qt.resolvedUrl("../../app/gui/FogHubProfile.qml"))
+            var preview = findChild(profile, "recentSessionsCard")
+            tryVerify(function() { return !!findChild(preview, "recentSessionName1") })
+            var header = findChild(preview, "profileAllHistory")
+            header.forceActiveFocus()
+            if (data.width === 1440) {
+                mouseClick(findChild(preview, "recentSessionName1"))
+            } else {
+                keyClick(Qt.Key_Down)
+                keyClick(Qt.Key_Down)
+                keyClick(Qt.Key_Return)
+            }
+            tryCompare(browser, "depth", 2)
+            var detail = browser.currentItem
+            compare(detail.sessionId, 499)
+            compare(detail.pcId, 17)
+            tryCompare(detail, "ready", true)
+            tryCompare(browser, "busy", false)
+            browser.pop()
+            tryCompare(browser, "busy", false)
+            var row = findChild(preview, "recentSessionRow1")
+            tryCompare(row, "activeFocus", true)
+            keyClick(Qt.Key_Return)
+            tryCompare(browser, "busy", false)
+            browser.currentItem.showRelated({pc_id: 17})
+            tryVerify(function() { return browser.currentItem.filters && browser.currentItem.filters.pc_id === 17 })
+            compare(browser.depth, 2)
+            tryCompare(browser, "busy", false)
+            browser.pop()
+            tryCompare(browser, "busy", false)
+            tryCompare(row, "activeFocus", true)
         }
         function test_route(data) {
             harness.Window.window.width = harness.width = data.width
