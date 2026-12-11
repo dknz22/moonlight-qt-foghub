@@ -1,0 +1,108 @@
+name: FogHub Windows x64 release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency: foghub-release-${{ github.ref }}
+
+jobs:
+  package:
+    runs-on: windows-2025
+    environment: foghub-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Validate stable tag
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))$') { throw 'Expected vX.Y.Z' }
+          $version = $Matches[1]
+          if ($version.Split('.') | Where-Object { [long]$_ -gt 65535 }) { throw 'Version exceeds Windows version fields' }
+          "FOGHUB_VERSION=$version" >> $env:GITHUB_ENV
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install pinned Velopack SDK and packager
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $env:RUNNER_TEMP 'velopack'
+          $zip = "$sdk.zip"
+          curl.exe -fsSL --retry 3 https://github.com/velopack/velopack/releases/download/1.2.161/velopack_libc_1.2.161.zip -o $zip
+          if ((Get-FileHash $zip).Hash -ne '31DE8F2CF05A47BD5328A9F98B0C41AEC1582156F6075F1058B26941F7F17C20') { throw 'SDK digest mismatch' }
+          Expand-Archive $zip $sdk
+          "FOGHUB_VELOPACK_SDK=$sdk" >> $env:GITHUB_ENV
+          "$sdk\lib" >> $env:GITHUB_PATH
+          dotnet tool install --tool-path "$env:RUNNER_TEMP\vpk" vpk --version 1.2.161
+          "$env:RUNNER_TEMP\vpk" >> $env:GITHUB_PATH
+      - run: ./setup-deps.ps1
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: win64_msvc2022_64
+          tools: tools_qtcreator_gui
+          cache: true
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - name: Build and stage the client
+        shell: cmd
+        run: scripts\build-arch.bat Release x64
+      - name: Authenticate for Windows code signing
+        if: vars.AZURE_SIGNING_METADATA != ''
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign release feed and package installer
+        shell: pwsh
+        env:
+          PRIVATE_KEY: ${{ secrets.FOGHUB_UPDATE_PRIVATE_KEY }}
+          SIGNING_METADATA: ${{ vars.AZURE_SIGNING_METADATA }}
+        run: |
+          if (!$env:PRIVATE_KEY) { throw 'Missing FOGHUB_UPDATE_PRIVATE_KEY' }
+          $key = Join-Path $env:RUNNER_TEMP 'foghub-key.pem'
+          try {
+            [IO.File]::WriteAllText($key, $env:PRIVATE_KEY)
+            Remove-Item Env:PRIVATE_KEY
+            if ($env:SIGNING_METADATA) {
+              $env:VPK_AZURE_TRUSTED_SIGN_FILE = Join-Path $env:RUNNER_TEMP 'signing.json'
+              $env:SIGNING_METADATA | Set-Content $env:VPK_AZURE_TRUSTED_SIGN_FILE
+            }
+            ./scripts/package-foghub.ps1 -Version $env:FOGHUB_VERSION -DeployDir build/deploy-x64-release -OutputDir build/foghub-release -SigningKey $key
+            if ($env:SIGNING_METADATA -and (Get-AuthenticodeSignature build/foghub-release/FoghubCloudPlay-Setup.exe).Status -ne 'Valid') { throw 'Installer signature invalid' }
+          } finally {
+            if (Test-Path $key) { Remove-Item -LiteralPath $key }
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: foghub-win-x64
+          path: build/foghub-release/*
+          if-no-files-found: error
+          compression-level: 0
+
+  draft:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: foghub-win-x64
+          path: release
+      - name: Create draft with all release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            test "$draft" = true || { echo "Tag already published"; exit 1; }
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Foghub Cloud Play ${GITHUB_REF_NAME#v}" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" release/* --clobber

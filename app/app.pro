@@ -608,4 +608,17 @@ macx {
 }
 
 VERSION = "$$cat(version.txt)"
-DEFINES += VERSION_STR=\\\"$$cat(version.txt)\\\"
+
+HEADERS += backend/foghubupdater.h
+SOURCES += backend/foghubupdater.cpp
+FOGHUB_SDK = $$(FOGHUB_VELOPACK_SDK)
+win32:contains(QT_ARCH, x86_64):!isEmpty(FOGHUB_SDK) {
+    INCLUDEPATH += "$$FOGHUB_SDK/include"
+    LIBS += "$$FOGHUB_SDK/lib/velopack_libc_win_x64_msvc.dll.lib"
+    DEFINES += FOGHUB_UPDATER
+    VERSION = $$(FOGHUB_VERSION)
+    isEmpty(VERSION): error("Set FOGHUB_VERSION when building an installer")
+    QMAKE_TARGET_PRODUCT = Foghub Cloud Play
+    QMAKE_TARGET_DESCRIPTION = Foghub Cloud Play
+}
+DEFINES += VERSION_STR=\\\"$$VERSION\\\"

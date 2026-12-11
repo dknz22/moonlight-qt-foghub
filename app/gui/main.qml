@@ -6,6 +6,7 @@ import QtQuick.Controls.Material 2.2
 
 import ComputerManager 1.0
 import AutoUpdateChecker 1.0
+import FogHubUpdater 1.0
 import StreamingPreferences 1.0
 import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
@@ -52,6 +53,7 @@ ApplicationWindow {
         }
 
         if (isGuiLaunch) {
+            FogHubUpdater.check()
             // Display any modal dialogs for configuration warnings
             if (StreamingPreferences.configurationWarnings) {
                 if (SystemProperties.isWow64) {
@@ -107,6 +109,54 @@ ApplicationWindow {
         }
     }
 
+    Timer {
+        running: isGuiLaunch
+        repeat: true
+        interval: 4 * 60 * 60 * 1000
+        onTriggered: FogHubUpdater.check()
+    }
+
+    readonly property bool updateScreen: isGuiLaunch && visible && stackView.currentItem &&
+                                         (inFogHub || stackView.currentItem instanceof PcView ||
+                                          stackView.currentItem instanceof AppView)
+    Timer {
+        running: window.updateScreen && !stackView.busy && FogHubUpdater.state === FogHubUpdater.Ready
+        interval: 1000
+        repeat: true
+        onTriggered: FogHubUpdater.apply()
+    }
+
+    footer: Rectangle {
+        visible: window.updateScreen && FogHubUpdater.state !== FogHubUpdater.Idle
+        height: visible ? Math.max(54, updateRow.implicitHeight + 12) : 0
+        color: "#22252B"
+        RowLayout {
+            id: updateRow
+            anchors.fill: parent
+            anchors.margins: 6
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: "#FFFFFF"
+                text: FogHubUpdater.state === FogHubUpdater.Failed ? qsTr("Update failed. Try again.")
+                    : FogHubUpdater.state === FogHubUpdater.Downloading ? qsTr("Downloading update: %1%").arg(FogHubUpdater.progress)
+                    : FogHubUpdater.state === FogHubUpdater.Available ? qsTr("Version %1 is available").arg(FogHubUpdater.version)
+                    : qsTr("Preparing to restart…")
+            }
+            FogHubButton {
+                id: installUpdateButton
+                visible: FogHubUpdater.state === FogHubUpdater.Available || FogHubUpdater.state === FogHubUpdater.Failed
+                text: qsTr("Update")
+                accent: true
+                onClicked: FogHubUpdater.download()
+                Keys.onUpPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocusReason)
+                Keys.onEscapePressed: stackView.currentItem.forceActiveFocus(Qt.BacktabFocusReason)
+            }
+        }
+    }
+
     StackView {
         id: stackView
         anchors.fill: parent
@@ -142,6 +192,14 @@ ApplicationWindow {
             else {
                 quitConfirmationDialog.open()
             }
+        }
+
+        // An unhandled Up at the top of a FogHub tab wraps to the update banner.
+        Keys.onUpPressed: event => {
+            if (installUpdateButton.visible && installUpdateButton.enabled)
+                installUpdateButton.forceActiveFocus(Qt.TabFocusReason)
+            else
+                event.accepted = false
         }
 
         Keys.onMenuPressed: {

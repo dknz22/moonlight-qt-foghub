@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include "backend/foghubupdater.h"
 #include <QStyleHints>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -454,10 +455,9 @@ void configureSignalHandlers()
 
 int main(int argc, char *argv[])
 {
-    SDL_SetMainReady();
-
-    // Set the app version for the QCommandLineParser's showVersion() command
     QCoreApplication::setApplicationVersion(VERSION_STR);
+    FogHubUpdater::initialize();
+    SDL_SetMainReady();
 
     // Set these here to allow us to use the default QSettings constructor.
     // These also ensure that our cache directory is named correctly. As such,
@@ -466,7 +466,13 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("moonlight-stream.com");
     QCoreApplication::setApplicationName("Moonlight");
 
-    if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
+    if (FogHubUpdater::installed()) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, FogHubUpdater::profileRoot());
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, FogHubUpdater::profileRoot());
+        Path::initialize(false);
+    }
+    else if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, QDir::currentPath());
         QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, QDir::currentPath());
@@ -994,6 +1000,8 @@ int main(int argc, char *argv[])
                                               [](QQmlEngine* qmlEngine, QJSEngine*) -> QObject* {
                                                   return new ComputerManager(StreamingPreferences::get(qmlEngine));
                                               });
+    qmlRegisterSingletonType<FogHubUpdater>("FogHubUpdater", 1, 0, "FogHubUpdater",
+                                            [](QQmlEngine*, QJSEngine*) -> QObject* { return new FogHubUpdater; });
     qmlRegisterSingletonType<AutoUpdateChecker>("AutoUpdateChecker", 1, 0,
                                                 "AutoUpdateChecker",
                                                 [](QQmlEngine*, QJSEngine*) -> QObject* {

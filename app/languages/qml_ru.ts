@@ -1248,6 +1248,11 @@
 </context>
 <context>
     <name>main</name>
+    <message><source>Version %1 is available</source><translation>Доступна версия %1</translation></message>
+    <message><source>Update</source><translation>Обновить</translation></message>
+    <message><source>Downloading update: %1%</source><translation>Загрузка обновления: %1%</translation></message>
+    <message><source>Preparing to restart…</source><translation>Подготовка к перезапуску…</translation></message>
+    <message><source>Update failed. Try again.</source><translation>Не удалось обновить приложение. Попробуйте ещё раз.</translation></message>
     <message>
         <source>Refresh</source>
         <translation>Обновить</translation>
