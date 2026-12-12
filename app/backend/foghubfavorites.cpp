@@ -1,4 +1,5 @@
 #include "foghubfavorites.h"
+#include "foghubpcfeatures.h"
 #include "foghubaccount.h"
 
 #include <QJsonArray>
@@ -21,7 +22,7 @@ QVariant number(const QJsonValue& value, double maximum, bool integer)
     return n;
 }
 
-QVariantMap computer(const QJsonObject& pc)
+QVariantMap computer(const QJsonObject& pc, int gameId)
 {
     const int id = nonnegative(pc.value("id"));
     if (id < 1) return {};
@@ -30,13 +31,25 @@ QVariantMap computer(const QJsonObject& pc)
     const int region = nonnegative(pc.value("region"));
     QVariant price = number(pc.value("price"), 9007199254740991.0, true);
     if (!price.isNull()) price = price.toDouble() / 100;
-    return {{"id", id}, {"name", text("name")}, {"status", text("status_text")},
+    QVariantMap result{{"id", id}, {"name", text("name")}, {"status", text("status_text")},
             {"statusCode", number(pc.value("status"), (std::numeric_limits<int>::max)(), true)},
             {"regionId", region > 0 ? QVariant(region) : QVariant::fromValue(nullptr)},
             {"region", text("region_name")}, {"gpu", text("gpu")}, {"cpu", text("cpu")},
             {"ping", ping >= 0 ? QVariant(qMax(4, ping)) : QVariant::fromValue(nullptr)},
             {"rating", number(pc.value("rating_total"), 5, false)},
             {"hardwareRating", number(pc.value("rating_hardware"), 5, false)}, {"price", price}};
+    result.insert(fogHubPcFeatures(pc));
+    if (gameId > 0) {
+        const auto games = pc.value("games").toArray();
+        for (const auto& game : games) {
+            const auto row = game.toObject();
+            if (row.value("game_id").toInt() == gameId) {
+                result.insert("launcher", row.value("launcher_type").toString().trimmed());
+                break;
+            }
+        }
+    }
+    return result;
 }
 
 QString requestError(QNetworkReply* reply)
@@ -154,8 +167,14 @@ void FogHubFavorites::scanPage()
     query.addQueryItem("mode", "4");
     query.addQueryItem("page", QString::number(m_Scan.page));
     query.addQueryItem("per-page", "100");
-    query.addQueryItem("fields", "id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware");
-    if (m_Game) query.addQueryItem("gameId", QString::number(m_Game));
+    QString fields = QStringLiteral("id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware,"
+                                    "resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled");
+    if (m_Game) {
+        query.addQueryItem("gameId", QString::number(m_Game));
+        query.addQueryItem("expand", "games");
+        fields += QStringLiteral(",games.game_id,games.launcher_type");
+    }
+    query.addQueryItem("fields", fields);
     if (!m_Query.isEmpty()) query.addQueryItem("name", QString::fromLatin1(QUrl::toPercentEncoding(m_Query)));
     if (m_Scan.stableOrder) query.addQueryItem("sort", "id");
     auto* reply = m_Account->getAuthenticated(FogHubAccount::ReadEndpoint::FavoritePcs, query);
@@ -207,7 +226,7 @@ void FogHubFavorites::readPage(QNetworkReply* reply)
     m_Scan.pages = pages;
     if (total >= 0) m_Scan.total = total;
     for (const auto& value : rows) {
-        auto item = computer(value.toObject());
+        auto item = computer(value.toObject(), m_Game);
         if (item.isEmpty()) { finishList(QStringLiteral("invalid")); return; }
         const int id = item.value("id").toInt();
         if (m_Scan.seen.contains(id)) drifted = true;

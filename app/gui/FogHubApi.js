@@ -47,16 +47,44 @@ function pcRating(value) {
     return typeof value === "number" && value >= 0 && value <= 5 ? value : null
 }
 
-function pc(row) {
+function pc(row, gameId) {
     var kopecks = integer(row.price)
     var ping = integer(row.ping)
     var id = integer(row.id)
+    var launcher = ""
+    if (gameId && Array.isArray(row.games)) {
+        for (var i = 0; i < row.games.length; ++i) {
+            if (row.games[i] && row.games[i].game_id === gameId) {
+                launcher = stringValue(row.games[i].launcher_type)
+                break
+            }
+        }
+    }
     return { id: id, name: stringValue(row.name) || qsTr("PC #%1").arg(id), status: stringValue(row.status_text),
+             resolution: stringValue(row.resolution_text), virtualDisplay: row.virtual_display === true,
+             microphone: typeof row.microphone === "boolean" && typeof row.streaming_microphone === "boolean" ?
+                         row.microphone && row.streaming_microphone : null,
+             bookingEnabled: !!row.booking && row.booking.enabled === true,
+             freeInstall: typeof row.free_install === "boolean" ? row.free_install : null,
+             ram: integer(row.ram), launcher: launcher,
              statusCode: integer(row.status), regionId: integer(row.region) || null,
              region: stringValue(row.region_name), gpu: stringValue(row.gpu), cpu: stringValue(row.cpu),
              ping: ping === null || ping > 2147483647 ? null : Math.max(4, ping),
              rating: pcRating(row.rating_total), hardwareRating: pcRating(row.rating_hardware),
              price: kopecks === null ? null : kopecks / 100 }
+}
+
+function displayModes(record) {
+    if (!record) return ""
+    var modes = (record.resolution || "").replace(/FULLHD/gi, "FHD").split("|")
+            .map(function(mode) { return mode.trim() }).filter(Boolean)
+    if (record.virtualDisplay && modes.indexOf("*") < 0) modes.push("*")
+    return modes.join("|")
+}
+
+function launcherIcon(launcher) {
+    if (!launcher) return ""
+    return /^steam(\s|$)/i.test(launcher) ? "../res/foghub_steam.svg" : "../res/foghub_launcher.svg"
 }
 
 function installedGame(row) {
@@ -93,11 +121,10 @@ function normalize(kind, body, options, path, page) {
         if (detail.id !== options.id)
             throw new Error("Unexpected detail ID")
         if (kind === "game") return detail
-        detail.bookingEnabled = !!body.pc.booking && body.pc.booking.enabled === true
         return { pc: detail, games: rows(body.pc.games, installedGame) }
     }
 
-    var items = rows(body.items, kind === "games" ? game : pc)
+    var items = rows(body.items, kind === "games" ? game : function(row) { return pc(row, options.id) })
     if (path.indexOf("game/search?") === 0) {
         if (!body.pagination || typeof body.pagination.more !== "boolean")
             throw new Error("Missing search pagination")
@@ -142,7 +169,9 @@ function requestPath(kind, options, page) {
         return "pc?page=" + page + "&per-page=" + size + nameFilter +
                (id ? "&gameId=" + id : "") + (regionId ? "&region=" + regionId : "") +
                (options.sortById ? "&sort=id" : "") +
-               "&fields=id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware"
+               "&fields=id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware" +
+               ",resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled" +
+               (id ? ",games.game_id,games.launcher_type&expand=games" : "")
     }
     if (!id)
         return ""

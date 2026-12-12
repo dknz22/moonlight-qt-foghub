@@ -2,6 +2,7 @@ import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
 import FogHubAccount 1.0 as Backend
+import "FogHubApi.js" as Api
 
 FogHubPage {
     id: page
@@ -108,6 +109,40 @@ FogHubPage {
                     font.pixelSize: 14
                     elide: Text.ElideRight
                 }
+                RowLayout {
+                    visible: !!modes.text || mic.visible
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Image {
+                        visible: !!modes.text
+                        source: "../res/foghub_screen.svg"
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                    }
+                    Text {
+                        id: modes
+                        text: Api.displayModes(page.pc)
+                        textFormat: Text.PlainText
+                        color: "#83EACE"
+                        font.pixelSize: 14
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Image {
+                        id: mic
+                        visible: !!page.pc && page.pc.microphone === true
+                        source: "../res/foghub_mic.svg"
+                        Layout.preferredWidth: 18
+                        Layout.preferredHeight: 18
+                        Accessible.name: qsTr("FH microphone")
+                    }
+                    Text {
+                        visible: mic.visible && summary.width >= 290
+                        text: qsTr("Microphone")
+                        color: "#D5EAE7"
+                        font.pixelSize: 14
+                    }
+                }
                 Text {
                     Layout.topMargin: page.compact ? 0 : 6
                     visible: !!text
@@ -132,9 +167,11 @@ FogHubPage {
                         onClicked: {
                             if (!page.pc || page.StackView.view.currentItem !== page) return
                             page.openedSchedule = false
+                            var selected = page.games.filter(function(game) { return game.id === page.gameId })[0]
                             stackView.push("qrc:/gui/FogHubRentalTerms.qml", {
                                 pcId: page.pcId, gameId: page.gameId,
-                                gameName: (page.games.filter(function(game) { return game.id === page.gameId })[0] || {}).name || page.gameName,
+                                gameName: (selected && selected.name) || page.gameName,
+                                libraryGame: selected || null,
                                 pcName: page.pc.name || page.pcName,
                                 pc: page.pc, account: Backend.FogHubAccount
                             })
@@ -242,14 +279,30 @@ FogHubPage {
                             color: "#FFFFFF"
                             elide: Text.ElideRight
                         }
-                        Text {
-                            visible: !!text
+                        Row {
+                            visible: !!modelData.launcher || modelData.fhCloud === true
                             width: parent.width
-                            text: modelData.launcher || ""
-                            textFormat: Text.PlainText
-                            font.pixelSize: 13
-                            color: "#BCBEC5"
-                            elide: Text.ElideRight
+                            spacing: 6
+                            Image {
+                                visible: !!modelData.launcher
+                                width: 16; height: 16
+                                source: Api.launcherIcon(modelData.launcher)
+                            }
+                            Text {
+                                width: Math.max(0, parent.width - 22 - (cloud.visible ? 22 : 0))
+                                text: modelData.launcher || ""
+                                textFormat: Text.PlainText
+                                font.pixelSize: 13
+                                color: "#BCBEC5"
+                                elide: Text.ElideRight
+                            }
+                            Image {
+                                id: cloud
+                                visible: modelData.fhCloud === true
+                                width: 16; height: 16
+                                source: "../res/foghub_cloud.svg"
+                                Accessible.name: qsTr("FH Cloud")
+                            }
                         }
                     }
                 }

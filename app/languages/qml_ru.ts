@@ -1443,6 +1443,18 @@
         <source>No favorite computers.</source>
         <translation>В избранном пока нет компьютеров.</translation>
     </message>
+    <message>
+        <source>FH microphone</source>
+        <translation>Микрофон FH</translation>
+    </message>
+    <message>
+        <source>Booking supported</source>
+        <translation>Доступно бронирование</translation>
+    </message>
+    <message>
+        <source>FH Cloud</source>
+        <translation>FH Cloud</translation>
+    </message>
 </context>
 <context>
     <name>FogHubGame</name>
@@ -1587,6 +1599,18 @@
     <message>
         <source>Couldn’t refresh this PC’s library. Use Refresh to try again.</source>
         <translation>Не удалось обновить библиотеку ПК. Нажмите «Обновить», чтобы попробовать снова.</translation>
+    </message>
+    <message>
+        <source>FH microphone</source>
+        <translation>Микрофон FH</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Микрофон</translation>
+    </message>
+    <message>
+        <source>FH Cloud</source>
+        <translation>FH Cloud</translation>
     </message>
 </context>
 <context>
@@ -2818,6 +2842,14 @@
         <source>Earn minutes</source>
         <translation>Накапливать минуты</translation>
     </message>
+    <message>
+        <source>Rental cost</source>
+        <translation>Расчёт аренды</translation>
+    </message>
+    <message>
+        <source>FH Cloud</source>
+        <translation>FH Cloud</translation>
+    </message>
 </context>
 <context>
     <name>FogHubRentalConfirmation</name>
@@ -3757,6 +3789,14 @@
         <source>%1 ms</source>
         <translation>%1 мс</translation>
     </message>
+    <message>
+        <source>Features</source>
+        <translation>Возможности</translation>
+    </message>
+    <message>
+        <source> · * Virtual display</source>
+        <translation> · * Виртуальный дисплей</translation>
+    </message>
 </context>
 <context>
     <name>FogHubRecentSessions</name>
@@ -3775,6 +3815,88 @@
     <message>
         <source>Your FogHub sessions will appear here.</source>
         <translation>Здесь появятся ваши сессии FogHub.</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubRentalFeatures</name>
+    <message>
+        <source>Display</source>
+        <translation>Экран</translation>
+    </message>
+    <message>
+        <source>Microphone</source>
+        <translation>Микрофон</translation>
+    </message>
+    <message>
+        <source>Supported</source>
+        <translation>Поддерживается</translation>
+    </message>
+    <message>
+        <source>Unavailable</source>
+        <translation>Недоступно</translation>
+    </message>
+    <message>
+        <source>Booking</source>
+        <translation>Бронирование</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Доступно</translation>
+    </message>
+    <message>
+        <source>Game installation</source>
+        <translation>Установка игр</translation>
+    </message>
+    <message>
+        <source>Allowed</source>
+        <translation>Разрешена</translation>
+    </message>
+    <message>
+        <source>Not allowed</source>
+        <translation>Запрещена</translation>
+    </message>
+    <message>
+        <source>Graphics card</source>
+        <translation>Видеокарта</translation>
+    </message>
+    <message>
+        <source>Processor</source>
+        <translation>Процессор</translation>
+    </message>
+    <message>
+        <source>Memory</source>
+        <translation>Оперативная память</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1 ГБ</translation>
+    </message>
+    <message>
+        <source>PC features</source>
+        <translation>Возможности ПК</translation>
+    </message>
+    <message>
+        <source>* Virtual display</source>
+        <translation>* Виртуальный дисплей</translation>
+    </message>
+    <message>
+        <source>PC specifications</source>
+        <translation>Характеристики ПК</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubPcTags</name>
+    <message>
+        <source>FH microphone</source>
+        <translation>Микрофон FH</translation>
+    </message>
+    <message>
+        <source>Booking supported</source>
+        <translation>Доступно бронирование</translation>
+    </message>
+    <message>
+        <source>FH Cloud</source>
+        <translation>FH Cloud</translation>
     </message>
 </context>
 </TS>

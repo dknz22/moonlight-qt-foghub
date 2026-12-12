@@ -139,6 +139,50 @@ Item {
             keyClick(Qt.Key_Escape)
             tryCompare(browser,"busy",false)
         }
+        function test_featureSlots_data() { return dimensions() }
+        function test_featureSlots(data) {
+            publicPcs[0].resolution = "FHD|2K|4K"
+            publicPcs[0].virtualDisplay = true
+            publicPcs[0].microphone = true
+            publicPcs[0].launcher = "Steam"
+            publicPcs[0].bookingEnabled = true
+            publicPcs[1].launcher = "Epic"
+            publicPcs[2].microphone = true
+            publicPcs[2].launcher = "Steam"
+            var page = openPage(data, 95)
+            var row = at(page, "pcsRow1")
+            var second = at(page, "pcsRow2")
+            var modes = at(row, page.tableLayout ? "pcModes" : "compactPcModes")
+            compare(modes.text, "FHD|2K|4K|*")
+            verify(!modes.truncated)
+            verify(at(row, "pcTag0").visible && at(row, "pcTag3").visible)
+            verify(!at(row, "pcTag2").visible)
+            verify(at(row, "pcTag1").source.toString().endsWith("foghub_steam.svg"))
+            verify(at(second, "pcTag1").source.toString().endsWith("foghub_launcher.svg"))
+            var slot = at(row, "pcTag1")
+            if (page.tableLayout) {
+                waitForRendering(harness)
+                var header = at(at(page, "pcsColumnHeaders"), "pcFeaturesHeader")
+                var center = header.mapToItem(page, header.width / 2, 0).x
+                var pair = at(page, "pcsRow3")
+                var groups = [[at(second, "pcTag1")],
+                              [at(pair, "pcTag0"), at(pair, "pcTag1")],
+                              [at(row, "pcTag0"), slot, at(row, "pcTag3")]]
+                groups.forEach(function(icons) {
+                    var first = icons[0], last = icons[icons.length - 1]
+                    var left = first.mapToItem(page, 0, 0).x
+                    var right = last.mapToItem(page, last.width, 0).x
+                    fuzzyCompare((left + right) / 2, center, 1)
+                    compare(right - left, icons.length * first.width + (icons.length - 1) * 6)
+                })
+            }
+            var pt = slot.mapToItem(row, slot.width / 2, slot.height / 2)
+            mouseClick(row, pt.x, pt.y)
+            tryCompare(browser, "depth", 2)
+            tryCompare(browser, "busy", false)
+            back()
+            compare(browser.currentItem, page)
+        }
         function test_responsiveCatalog() {
             var page = openPage({width: 1440}, 0)
             var all = at(page, "pcsAll"), search = at(page, "pcsSearch"), refresh = at(page, "pcsRefresh")

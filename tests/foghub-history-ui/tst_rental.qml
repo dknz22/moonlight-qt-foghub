@@ -146,12 +146,46 @@ Item {
             compare(control(route.page, "rentalRate").text, "120 ₽/h")
             compare(control(route.page, "rentalBalance").text, "70 ₽")
             compare(control(route.page, "rentalTime").text, "35 min")
-            verify(!!visibleChild(route.page, function(item) {return item.text === "Test region · Test GPU"}))
+            verify(!!visibleChild(route.page, function(item) {return item.text === "Online · Test region"}))
+            press(control(route.page, "rentalHardwareToggle"), false)
+            tryVerify(function() {
+                return !!visibleChild(route.page, function(item) {return item.text === "Graphics card · Test GPU"})
+            })
             back()
             compare(browser.currentItem, route.library)
             tryVerify(function() {return route.opener.activeFocus})
             compare(route.search.text, "Test game")
             compare(publicLoads, 1)
+        }
+        function test_features_data() { return test_returnFromTopUp_data() }
+        function test_features(data) {
+            var route = openTerms(data.width, 23)
+            var page = route.page
+            route.quote.pcInfo = {resolution:"FHD|2K|4K", virtualDisplay:true, microphone:true,
+                                  bookingEnabled:true, freeInstall:false, cpu:"i9-14900KF", ram:32}
+            route.quote.gameInfo = {id:23, name:"Test game", launcher:"Steam"}
+            route.quote.respond("ready", "2c2X22", 3200, 16000, 300, 45)
+            var display = control(page, "rentalFeature_screen")
+            tryCompare(display, "text", "FHD | 2K | 4K | *")
+            compare(control(page, "rentalFeature_mic").text, "Supported")
+            compare(control(page, "rentalFeature_install").text, "Not allowed")
+            compare(control(page, "rentalFeature_calendar").text, "Available")
+            compare(control(page, "rentalGame").text, "Test game · Steam")
+            var toggle = control(page, "rentalHardwareToggle")
+            var start = control(page, "rentalStart")
+            tryCompare(start, "activeFocus", true)
+            keyClick(Qt.Key_Up)
+            tryCompare(control(page, "rentalEarnBonus"), "activeFocus", true)
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Up)
+            tryCompare(toggle, "activeFocus", true)
+            keyClick(Qt.Key_Return)
+            tryVerify(function() {
+                return !!visibleChild(page, function(item) { return item.text === "Memory · 32 GB" })
+            })
+            keyClick(Qt.Key_Escape)
+            tryCompare(browser, "busy", false)
+            compare(browser.currentItem, route.library)
         }
         function test_signInAndResume() {
             Backend.FogHubAccount.state = "signedOut"

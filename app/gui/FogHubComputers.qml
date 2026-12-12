@@ -420,7 +420,7 @@ FogHubPage {
             Layout.bottomMargin: -12
             radius: 6
             color: "#2B2E35"
-            FogHubPcColumns { anchors.fill: parent }
+            FogHubPcColumns { anchors.fill: parent; gameScope: page.gameId > 0 }
         }
         FogHubGrid {
             id: list
@@ -429,7 +429,7 @@ FogHubPage {
             Layout.fillWidth: true
             Layout.fillHeight: true
             upTarget: regionButton
-            cellHeight: page.tableLayout ? 58 : page.compact ? 118 : 86
+            cellHeight: page.tableLayout ? 58 : page.compact ? 142 : 98
             model: page.matchingComputers
             busy: page.busy
             failed: page.failed
@@ -454,7 +454,11 @@ FogHubPage {
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
                 Accessible.name: [record.name, page.statusText(record), record.region,
-                                   record.gpu, record.cpu, page.hourlyRate(record)].filter(Boolean).join(", ")
+                                   record.gpu, Api.displayModes(record), record.cpu, record.launcher,
+                                   record.microphone ? qsTr("FH microphone") : "",
+                                   record.fhCloud ? qsTr("FH Cloud") : "",
+                                   record.bookingEnabled ? qsTr("Booking supported") : "",
+                                   page.hourlyRate(record)].filter(Boolean).join(", ")
                 onClicked: list.choose(index)
                 background: Rectangle {
                     radius: page.tableLayout && !border.width ? 0 : 8
@@ -477,6 +481,7 @@ FogHubPage {
                     anchors.fill: parent
                     sourceComponent: FogHubPcColumns {
                         record: rowButton.record
+                        gameScope: page.gameId > 0
                         status: page.statusText(rowButton.record)
                         price: page.hourlyRate(rowButton.record)
                     }
@@ -488,12 +493,36 @@ FogHubPage {
                     width: 24; height: 24
                     source: "../res/desktop_windows-48px.svg"
                 }
+                Loader {
+                    active: !page.tableLayout
+                    x: identity.x
+                    y: parent.height - 29
+                    width: page.compact ? parent.width - x - 16 : identity.width
+                    sourceComponent: RowLayout {
+                        spacing: 6
+                        Text {
+                            objectName: "compactPcModes"
+                            Layout.fillWidth: true
+                            text: Api.displayModes(rowButton.record)
+                            color: "#83EACE"
+                            textFormat: Text.PlainText
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        FogHubPcTags {
+                            record: rowButton.record
+                            gameScope: page.gameId > 0
+                            iconSize: 17
+                        }
+                    }
+                }
                 Column {
                     id: identity
                     visible: !page.tableLayout
                     x: monitor.x + monitor.width + 12
-                    y: page.compact ? 9 : (parent.height - height) / 2
-                    width: page.compact ? bookmark.x - x - 6 : parent.width * 0.28
+                    y: 9
+                    width: page.compact ? bookmark.x - x - 6 : Math.max(212, parent.width * 0.28)
                     spacing: 3
                     Text {
                         width: parent.width
@@ -528,9 +557,8 @@ FogHubPage {
                     id: hardware
                     visible: !page.tableLayout
                     x: page.compact ? identity.x : identity.x + identity.width + 8
-                    y: page.compact ? 60 : (parent.height - height) / 2
-                    width: page.compact ? Math.max(0, metrics.x - x - 10) :
-                                          Math.max(0, metrics.x - x - 10)
+                    y: page.compact ? 57 : (parent.height - height) / 2
+                    width: Math.max(0, metrics.x - x - 10)
                     spacing: 3
                     Repeater {
                         model: [record.gpu || "", record.cpu || ""]
@@ -550,7 +578,7 @@ FogHubPage {
                     visible: !page.tableLayout
                     anchors.right: parent.right
                     anchors.rightMargin: page.compact ? 16 : 58
-                    y: page.compact ? 60 : (parent.height - height) / 2
+                    y: page.compact ? 57 : (parent.height - height) / 2
                     spacing: 3
                     Text {
                         anchors.right: parent.right

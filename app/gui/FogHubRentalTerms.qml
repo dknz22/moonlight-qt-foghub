@@ -5,6 +5,7 @@ import FogHubRentalTerms 1.0 as Backend
 import FogHubRentalEnd 1.0 as End
 import FogHubWallet 1.0 as Wallet
 import FogHubRentalPairing 1.0 as Pairing
+import "FogHubApi.js" as Api
 import ComputerManager 1.0 as Native
 
 FogHubPage {
@@ -13,6 +14,10 @@ FogHubPage {
     property int pcId
     property int gameId
     property string gameName
+    property var libraryGame: null
+    readonly property var matchingGame: libraryGame && libraryGame.id === selectedGameId ? libraryGame : null
+    readonly property string launcher: (quoteGame && quoteGame.launcher) || (matchingGame && matchingGame.launcher) || ""
+    readonly property var features: Object.assign({}, pc && pc.id === pcId ? pc : {}, quotePc || {})
     property var expectedSessionId: 0
     property var previousSessionId: 0
     property bool reviewEndOnLoad: false
@@ -79,9 +84,8 @@ FogHubPage {
     readonly property string selectedGame: !selectedGameId || startState === "active" || expectedSessionId ? "" :
                                           (quoteGame && quoteGame.name) || gameName || qsTr("Game #%1").arg(selectedGameId)
     readonly property string machineDetails: {
-        var region = (quotePc && quotePc.region) || (pc && pc.region)
-        var gpu = (quotePc && quotePc.gpu) || (pc && pc.gpu)
-        return [region, gpu].filter(Boolean).join(" · ")
+        var state = statusText(features) || features.statusText
+        return [state, features.region].filter(Boolean).join(" · ")
     }
     readonly property string metrics: {
         if (startState === "active" || expectedSessionId) return ""
@@ -116,7 +120,7 @@ FogHubPage {
     readonly property bool endOfferCurrent: !!endDialog.offer && sameEndTarget(endDialog.offer)
     readonly property var displayedOffer: current && signedIn && quoted && !expectedSessionId && startState !== "active" ?
             {pc: pcId, game: selectedGameId, account: account, name: machineName.text, rate: rate, rateText: rateLabel.text,
-             title: selectedGame, launcher: (quoteGame && quoteGame.launcher) || "", metrics: metrics,
+             title: selectedGame, launcher: launcher, metrics: metrics,
              balance: balance, bonus: terms.bonusMinutes, resume: terms.resume, requiresPin: terms.requiresPin,
              useBonus: terms.useBonus, insecure: terms.insecure} : null
     entryFocus: needsSignIn ? signIn : uncertain || endUnknown ? check : endNeedsRefresh || pairingChanged ? refresh : pending ? scroll : resume.visible ? resume :
@@ -528,7 +532,7 @@ FogHubPage {
                 id: form
                 y: page.gutter
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(page.bodyWidth, 700)
+                width: Math.min(page.bodyWidth, 1080)
                 spacing: 16
                 Rectangle {
                     Layout.fillWidth: true
@@ -543,6 +547,12 @@ FogHubPage {
                         spacing: 4
                         RowLayout {
                             Layout.fillWidth: true
+                            Image {
+                                visible: form.width >= 520
+                                Layout.preferredWidth: 36
+                                Layout.preferredHeight: 36
+                                source: "../res/desktop_windows-48px.svg"
+                            }
                             Text {
                                 id: machineName
                                 objectName: "rentalPcName"
@@ -555,6 +565,32 @@ FogHubPage {
                                 font.weight: Font.Bold
                                 wrapMode: Text.Wrap
                             }
+                            ColumnLayout {
+                                visible: !page.activeRental && !page.expectedSessionId
+                                spacing: 1
+                                Text {
+                                    Layout.alignment: Qt.AlignRight
+                                    Layout.maximumWidth: heading.width * 0.45
+                                    wrapMode: Text.Wrap
+                                    horizontalAlignment: Text.AlignRight
+                                    text: page.quoted ? (page.previousSessionId ? qsTr("New rental · Hourly rate") : qsTr("Hourly rate")) :
+                                                        qsTr("Catalog rate")
+                                    color: "#83EACE"
+                                    font.pixelSize: 14
+                                }
+                                Text {
+                                    id: rateLabel
+                                    objectName: "rentalRate"
+                                    Layout.alignment: Qt.AlignRight
+                                    Layout.maximumWidth: heading.width * 0.45
+                                    text: page.rate < 0 ? qsTr("Unavailable") : page.rate === 0 ? qsTr("Free") :
+                                          qsTr("%1/h").arg(page.money(page.rate))
+                                    color: "#FFFFFF"
+                                    font.pixelSize: page.width < 600 ? 20 : 26
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.Wrap
+                                }
+                            }
                             FogHubBookmarkButton {
                                 id: bookmark
                                 objectName: "rentalBookmark"
@@ -563,7 +599,7 @@ FogHubPage {
                                 favorites: page.account ? page.account.favorites : null
                                 enabled: pcId > 0 && !page.pending && !page.restoring
                                 onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                                KeyNavigation.down: bonusChoices.visible ? spend : page.entryFocus
+                                KeyNavigation.down: featuresPanel.toggle.visible ? featuresPanel.toggle : bonusChoices.visible ? spend : page.entryFocus
                                 onClicked: {
                                     if (!page.current || !enabled) return
                                     page.returningFromBookmark = true
@@ -581,16 +617,6 @@ FogHubPage {
                             wrapMode: Text.Wrap
                         }
                         Text {
-                            objectName: "rentalGame"
-                            Layout.fillWidth: true
-                            visible: !!text
-                            text: [page.selectedGame, page.quoteGame && page.quoteGame.launcher].filter(Boolean).join(" · ")
-                            color: "#FFFFFF"
-                            textFormat: Text.PlainText
-                            font.pixelSize: 17
-                            wrapMode: Text.Wrap
-                        }
-                        Text {
                             objectName: "rentalMetrics"
                             Layout.fillWidth: true
                             visible: !!text
@@ -599,26 +625,47 @@ FogHubPage {
                             font.pixelSize: 14
                             wrapMode: Text.Wrap
                         }
-                        Text {
+                        Rectangle {
+                            visible: !!page.selectedGame
                             Layout.topMargin: 8
+                            Layout.bottomMargin: 6
                             Layout.fillWidth: true
-                            visible: !page.activeRental && !page.expectedSessionId
-                            text: page.quoted ? (page.previousSessionId ? qsTr("New rental · Hourly rate") : qsTr("Hourly rate")) :
-                                                qsTr("Catalog rate")
-                            color: "#83EACE"
-                            font.pixelSize: 14
+                            implicitHeight: 1
+                            color: "#396067"
                         }
-                        Text {
-                            id: rateLabel
-                            objectName: "rentalRate"
+                        RowLayout {
+                            visible: !!page.selectedGame
                             Layout.fillWidth: true
-                            visible: !page.activeRental && !page.expectedSessionId
-                            text: page.rate < 0 ? qsTr("Unavailable") : page.rate === 0 ? qsTr("Free") :
-                                  qsTr("%1/h").arg(page.money(page.rate))
-                            color: "#FFFFFF"
-                            font.pixelSize: 23
-                            font.weight: Font.DemiBold
-                            wrapMode: Text.Wrap
+                            spacing: 10
+                            FogHubArt {
+                                visible: !!artworkUrl.toString() && form.width >= 480
+                                artworkUrl: (page.matchingGame && page.matchingGame.image) || ""
+                                Layout.preferredWidth: 104
+                                Layout.preferredHeight: 49
+                            }
+                            Image {
+                                visible: !!page.launcher
+                                source: Api.launcherIcon(page.launcher)
+                                Layout.preferredWidth: 20
+                                Layout.preferredHeight: 20
+                            }
+                            Text {
+                                objectName: "rentalGame"
+                                Layout.fillWidth: true
+                                text: [page.selectedGame, page.launcher].filter(Boolean).join(" · ")
+                                color: "#FFFFFF"
+                                textFormat: Text.PlainText
+                                font.pixelSize: 17
+                                font.weight: Font.DemiBold
+                                wrapMode: Text.Wrap
+                            }
+                            Image {
+                                visible: !!page.matchingGame && page.matchingGame.fhCloud === true
+                                source: "../res/foghub_cloud.svg"
+                                Layout.preferredWidth: 22
+                                Layout.preferredHeight: 22
+                                Accessible.name: qsTr("FH Cloud")
+                            }
                         }
                         Text {
                             objectName: "rentalSession"
@@ -671,57 +718,124 @@ FogHubPage {
                         }
                     }
                 }
-                Rectangle {
+                GridLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: facts.implicitHeight + 16
-                    visible: page.hasBalance || page.hasBonus
-                    color: "#282B31"
-                    radius: 10
-                    Column {
-                        id: facts
-                        x: 16
-                        width: parent.width - 32
-                        anchors.verticalCenter: parent.verticalCenter
-                        Repeater {
-                            model: ["rentalBalance", "rentalTime", "rentalBonus"]
-                            delegate: Item {
-                                id: fact
-                                width: facts.width
-                                visible: index === 0 ? page.hasBalance :
-                                         index === 1 ? (page.minutes >= 0 || page.freeRate) : page.hasBonus
-                                height: row.implicitHeight + 24
-                                Rectangle {
-                                    width: parent.width
-                                    height: 1
-                                    visible: index !== 0
-                                    color: "#50545C"
+                    columns: form.width >= 780 ? 2 : 1
+                    columnSpacing: 16
+                    rowSpacing: 12
+                    FogHubRentalFeatures {
+                        id: featuresPanel
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.alignment: Qt.AlignTop
+                        record: page.activeRental || page.expectedSessionId ? null : page.features
+                        toggle.KeyNavigation.up: bookmark
+                        toggle.KeyNavigation.down: bonusChoices.visible ? spend : page.entryFocus
+                        toggle.onActiveFocusChanged: if (toggle.activeFocus) scroll.reveal(toggle)
+                        onExpandedChanged: Qt.callLater(function() { scroll.reveal(featuresPanel) })
+                    }
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: facts.implicitHeight + 28
+                        Layout.preferredWidth: 1
+                        Layout.alignment: Qt.AlignTop
+                        visible: page.hasBalance || page.hasBonus
+                        color: "#282B31"
+                        radius: 10
+                        Column {
+                            id: facts
+                            x: 16
+                            width: parent.width - 32
+                            y: 14
+                            Text {
+                                width: parent.width
+                                text: qsTr("Rental cost")
+                                font.pixelSize: 20
+                                font.weight: Font.DemiBold
+                                color: "#FFFFFF"
+                                wrapMode: Text.Wrap
+                            }
+                            Repeater {
+                                model: ["rentalBalance", "rentalTime", "rentalBonus"]
+                                delegate: Item {
+                                    id: fact
+                                    width: facts.width
+                                    visible: index === 0 ? page.hasBalance :
+                                             index === 1 ? (page.minutes >= 0 || page.freeRate) : page.hasBonus
+                                    height: row.implicitHeight + 24
+                                    Rectangle {
+                                        width: parent.width
+                                        height: 1
+                                        visible: index !== 0
+                                        color: "#50545C"
+                                    }
+                                    RowLayout {
+                                        id: row
+                                        width: parent.width
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 12
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: index === 0 ? (page.estimated ? qsTr("Profile balance") : qsTr("Balance")) :
+                                                  index === 1 ? (page.estimated ? qsTr("Estimated time") : qsTr("Time covered by balance")) :
+                                                                qsTr("Bonus time")
+                                            color: "#BCBEC5"
+                                            font.pixelSize: 15
+                                            wrapMode: Text.Wrap
+                                        }
+                                        Text {
+                                            objectName: modelData
+                                            Layout.maximumWidth: row.width * 0.53
+                                            text: !fact.visible ? "" : index === 0 ? page.money(page.balance) :
+                                                  index === 1 && page.freeRate ? qsTr("No balance needed") :
+                                                  page.minutesText(index === 1 ? page.minutes : terms.bonusMinutes)
+                                            color: index === 2 ? "#83EACE" : "#FFFFFF"
+                                            font.pixelSize: 17
+                                            font.weight: Font.DemiBold
+                                            horizontalAlignment: Text.AlignRight
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
                                 }
-                                RowLayout {
-                                    id: row
-                                    width: parent.width
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 12
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: index === 0 ? (page.estimated ? qsTr("Profile balance") : qsTr("Balance")) :
-                                              index === 1 ? (page.estimated ? qsTr("Estimated time") : qsTr("Time covered by balance")) :
-                                                            qsTr("Bonus time")
-                                        color: "#BCBEC5"
-                                        font.pixelSize: 15
-                                        wrapMode: Text.Wrap
-                                    }
-                                    Text {
-                                        objectName: modelData
-                                        Layout.maximumWidth: row.width * 0.53
-                                        text: !fact.visible ? "" : index === 0 ? page.money(page.balance) :
-                                              index === 1 && page.freeRate ? qsTr("No balance needed") :
-                                              page.minutesText(index === 1 ? page.minutes : terms.bonusMinutes)
-                                        color: "#FFFFFF"
-                                        font.pixelSize: 17
-                                        font.weight: Font.DemiBold
-                                        horizontalAlignment: Text.AlignRight
-                                        wrapMode: Text.Wrap
-                                    }
+                            }
+                            GridLayout {
+                                id: bonusChoices
+                                Layout.fillWidth: true
+                                visible: page.bonusChoice
+                                enabled: page.canReview
+                                columns: 1
+                                width: facts.width
+                                columnSpacing: 8
+                                rowSpacing: 8
+                                FogHubButton {
+                                    id: spend
+                                    objectName: "rentalSpendBonus"
+                                    Layout.fillWidth: true
+                                    text: qsTr("Use bonus minutes")
+                                    marked: terms.useBonus
+                                    leadingIcon: marked ? "../res/foghub_plan_check.svg" : ""
+                                    Accessible.role: Accessible.RadioButton
+                                    Accessible.checked: marked
+                                    onClicked: if (page.canReview && page.bonusChoice) terms.useBonus = true
+                                    onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                    KeyNavigation.right: earn
+                                    KeyNavigation.up: featuresPanel.toggle.visible ? featuresPanel.toggle : bookmark
+                                    KeyNavigation.down: earn
+                                }
+                                FogHubButton {
+                                    id: earn
+                                    objectName: "rentalEarnBonus"
+                                    Layout.fillWidth: true
+                                    text: qsTr("Earn minutes")
+                                    marked: !terms.useBonus
+                                    leadingIcon: marked ? "../res/foghub_plan_check.svg" : ""
+                                    Accessible.role: Accessible.RadioButton
+                                    Accessible.checked: marked
+                                    onClicked: if (page.canReview && page.bonusChoice) terms.useBonus = false
+                                    onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
+                                    KeyNavigation.left: spend
+                                    KeyNavigation.up: spend
+                                    KeyNavigation.down: startButton
                                 }
                             }
                         }
@@ -734,45 +848,6 @@ FogHubPage {
                     color: "#BCBEC5"
                     font.pixelSize: 14
                     wrapMode: Text.Wrap
-                }
-                GridLayout {
-                    id: bonusChoices
-                    Layout.fillWidth: true
-                    visible: page.bonusChoice
-                    enabled: page.canReview
-                    columns: width < 285 ? 1 : 2
-                    columnSpacing: 8
-                    rowSpacing: 8
-                    FogHubButton {
-                        id: spend
-                        objectName: "rentalSpendBonus"
-                        Layout.fillWidth: true
-                        text: qsTr("Use bonus minutes")
-                        marked: terms.useBonus
-                        leadingIcon: marked ? "../res/foghub_plan_check.svg" : ""
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: marked
-                        onClicked: if (page.canReview && page.bonusChoice) terms.useBonus = true
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                        KeyNavigation.right: earn
-                        KeyNavigation.up: bookmark
-                        KeyNavigation.down: parent.columns === 1 ? earn : startButton
-                    }
-                    FogHubButton {
-                        id: earn
-                        objectName: "rentalEarnBonus"
-                        Layout.fillWidth: true
-                        text: qsTr("Earn minutes")
-                        marked: !terms.useBonus
-                        leadingIcon: marked ? "../res/foghub_plan_check.svg" : ""
-                        Accessible.role: Accessible.RadioButton
-                        Accessible.checked: marked
-                        onClicked: if (page.canReview && page.bonusChoice) terms.useBonus = false
-                        onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                        KeyNavigation.left: spend
-                        KeyNavigation.up: parent.columns === 1 ? spend : bookmark
-                        KeyNavigation.down: startButton
-                    }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -788,7 +863,7 @@ FogHubPage {
             id: actions
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
-            Layout.maximumWidth: Math.min(page.bodyWidth, 700)
+            Layout.maximumWidth: form.width
             Layout.topMargin: 8
             Layout.bottomMargin: page.gutter
             visible: !page.restoring
@@ -821,6 +896,7 @@ FogHubPage {
                 Keys.onUpPressed: function(event) {
                     if (bonusChoices.visible && bonusChoices.enabled)
                         (terms.useBonus ? spend : earn).forceActiveFocus(Qt.TabFocusReason)
+                    else if (featuresPanel.toggle.visible) featuresPanel.toggle.forceActiveFocus(Qt.TabFocusReason)
                     else if (bookmark.enabled) bookmark.forceActiveFocus(Qt.TabFocusReason)
                     else event.accepted = false
                 }

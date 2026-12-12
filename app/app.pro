@@ -225,6 +225,7 @@ HEADERS += \
     backend/foghubaccessform.h \
     backend/foghubpreferences.h \
     backend/foghubfavorites.h \
+    backend/foghubpcfeatures.h \
     backend/foghubbookings.h \
     backend/foghubbookingschedule.h \
     backend/foghubhistory.h \

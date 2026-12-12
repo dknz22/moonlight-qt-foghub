@@ -1,4 +1,5 @@
 #include "foghubrentalterms.h"
+#include "foghubpcfeatures.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -106,7 +107,7 @@ int sessionGame(const QJsonObject& row)
 
 QVariantMap pcInfoFrom(const QJsonObject& pc)
 {
-    QVariantMap info;
+    auto info = fogHubPcFeatures(pc);
     for (const auto& pair : {qMakePair("region_name", "region"), qMakePair("gpu", "gpu"),
                              qMakePair("cpu", "cpu"), qMakePair("status_text", "statusText")}) {
         const QString value = pc.value(pair.first).toString().trimmed();

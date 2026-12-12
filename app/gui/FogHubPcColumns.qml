@@ -1,9 +1,12 @@
 import QtQuick 2.9
+import QtQuick.Controls 2.2
+import "FogHubApi.js" as Api
 
 Item {
     id: columns
     property var record: null
     property string status
+    property bool gameScope
     property string price
     readonly property bool header: !record
     readonly property var labels: [qsTr("Region"), qsTr("Graphics card"), qsTr("Processor"),
@@ -19,9 +22,10 @@ Item {
         anchors.leftMargin: 20
         anchors.rightMargin: 64
         spacing: 12
-        readonly property real available: Math.max(0, width - spacing * 6)
+        readonly property real available: Math.max(0, width - spacing * 7 - featureWidth)
+        readonly property int featureWidth: columns.gameScope ? 106 : 100
         Item {
-            width: Math.floor(cells.available * 0.21)
+            width: Math.floor(cells.available * 0.19)
             height: parent.height
             Image {
                 id: monitor
@@ -67,20 +71,64 @@ Item {
                 }
             }
         }
+
         Repeater {
-            // Region, GPU, CPU, ping, rating and right-aligned hourly rate.
-            model: [0.14, 0.20, 0.18, 0.09, 0.09, 0.09]
-            Text {
-                objectName: "pcColumn" + index
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.floor(cells.available * modelData)
-                text: columns.header ? columns.labels[index] : columns.values[index]
-                textFormat: Text.PlainText
-                font.pixelSize: !columns.header && index === 5 ? 17 : 14
-                font.weight: columns.header || index === 5 ? Font.DemiBold : Font.Normal
-                color: "#FFFFFF"
-                horizontalAlignment: index === 5 ? Text.AlignRight : Text.AlignLeft
-                elide: Text.ElideRight
+            // Reserve the same space for features in every row, including the header.
+            model: [0.135, 0.225, 0.18, 0, 0.085, 0.085, 0.10]
+            Item {
+                id: cell
+                readonly property int field: index > 3 ? index - 1 : index
+                width: index === 3 ? cells.featureWidth : Math.floor(cells.available * modelData)
+                height: cells.height
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    spacing: 2
+                    Text {
+                        objectName: index === 3 ? "pcFeaturesHeader" : "pcColumn" + cell.field
+                        visible: index !== 3 || columns.header
+                        width: parent.width
+                        text: index === 3 ? qsTr("Features") :
+                              columns.header ? columns.labels[cell.field] : columns.values[cell.field]
+                        textFormat: Text.PlainText
+                        font.pixelSize: !columns.header && index === 6 ? 17 : 14
+                        font.weight: columns.header || index === 6 ? Font.DemiBold : Font.Normal
+                        color: "#FFFFFF"
+                        horizontalAlignment: index === 6 ? Text.AlignRight : index === 3 ? Text.AlignHCenter : Text.AlignLeft
+                        elide: Text.ElideRight
+                    }
+                    Loader {
+                        active: index === 1 && !columns.header
+                        width: parent.width
+                        sourceComponent: Text {
+                            objectName: "pcModes"
+                            text: Api.displayModes(columns.record)
+                            textFormat: Text.PlainText
+                            color: "#83EACE"
+                            font.pixelSize: 13
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.NoButton
+                                ToolTip.visible: containsMouse && !!parent.text
+                                ToolTip.delay: 350
+                                ToolTip.text: parent.text + (columns.record && columns.record.virtualDisplay ?
+                                                        qsTr(" · * Virtual display") : "")
+                            }
+                        }
+                    }
+                }
+                Loader {
+                    anchors.centerIn: parent
+                    active: index === 3 && !columns.header
+                    sourceComponent: FogHubPcTags {
+                        record: columns.record
+                        gameScope: columns.gameScope
+                        iconSize: 21
+                    }
+                }
             }
         }
     }

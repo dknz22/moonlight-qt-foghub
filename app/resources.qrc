@@ -16,6 +16,12 @@
         <file>res/foghub-app.png</file>
         <file>res/foghub_region.svg</file>
         <file>res/foghub_calendar.svg</file>
+        <file>res/foghub_mic.svg</file>
+        <file>res/foghub_launcher.svg</file>
+        <file>res/foghub_cloud.svg</file>
+        <file>res/foghub_screen.svg</file>
+        <file>res/foghub_install.svg</file>
+        <file>res/foghub_steam.svg</file>
         <file>res/foghub_bookmark.svg</file>
         <file>res/foghub_bookmark_saved.svg</file>
         <file>res/foghub_filters.svg</file>

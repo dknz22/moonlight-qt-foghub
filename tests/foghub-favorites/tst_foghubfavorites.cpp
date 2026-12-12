@@ -60,6 +60,8 @@ private slots:
         QCOMPARE(first->request().rawHeader("Authorization"), "Bearer test-token");
         QCOMPARE(query.queryItemValue("mode"), "4");
         QCOMPARE(query.queryItemValue("gameId"), "12");
+        QCOMPARE(query.queryItemValue("expand"), "games");
+        QVERIFY(query.queryItemValue("fields").contains("games.launcher_type"));
         QCOMPARE(query.queryItemValue("name"), "hello");
         QCOMPARE(query.queryItemValue("per-page"), "100");
         auto pc = row(9);
@@ -69,6 +71,13 @@ private slots:
         pc["ping"] = 0;
         pc["rating_total"] = 4.5;
         pc["rating_hardware"] = 3.25;
+        pc["games"] = QJsonArray{QJsonObject{{"game_id", 9}, {"launcher_type", "Epic"}},
+                                 QJsonObject{{"game_id", 12}, {"launcher_type", "Steam"}}};
+        pc["resolution_text"] = "FHD|2K";
+        pc["virtual_display"] = true;
+        pc["microphone"] = true;
+        pc["streaming_microphone"] = false;
+        pc["booking"] = QJsonObject{{"enabled", true}, {"can_book", false}};
         first->finish(200, page({pc}, 1, 2, 2));
         QVERIFY(f.fav.items().isEmpty());
         QCOMPARE(f.fav.membership(9), "unknown");
@@ -79,10 +88,15 @@ private slots:
         QCOMPARE(item["price"].toDouble(), 12.55);
         QCOMPARE(item["ping"].toInt(), 4);
         QCOMPARE(item["hardwareRating"].toDouble(), 3.25);
+        QCOMPARE(item["launcher"].toString(), "Steam");
+        QCOMPARE(item["resolution"].toString(), "FHD|2K");
+        QVERIFY(item["virtualDisplay"].toBool() && item["bookingEnabled"].toBool());
+        QCOMPARE(item["microphone"], QVariant(false));
         QCOMPARE(f.fav.regions().first().toMap()["name"].toString(), "Area");
         QCOMPARE(f.fav.membership(9), "yes");
         QCOMPARE(f.fav.membership(7), "unknown");
         f.fav.loadList(0, "");
+        QVERIFY(!QUrlQuery(f.net.latest->url()).hasQueryItem("expand"));
         QVERIFY(f.fav.items().isEmpty());
         f.net.latest->finish(200, page({}, 1, 0, 0));
         QCOMPARE(f.fav.membership(9), "no");

@@ -44,6 +44,7 @@ function client() {
     return {
         get latest() { return xhr; },
         filter: api.filterComputers,
+        modes: api.displayModes,
         start(kind, options) {
             const calls = [];
             xhr = null;
@@ -143,6 +144,27 @@ test("PC list maps kopecks, preserves zeroes and keeps missing readings unknown"
     assert.equal(pc.hardwareRating, null);
     assert.equal(pc.ping, null);
     assert.equal(calls[0].result.more, false);
+});
+
+test("PC tags use FH microphone support, complete modes and the selected game's launcher only", () => {
+    const api = client();
+    const row = {id: 5, microphone:true, streaming_microphone:true, virtual_display:true,
+        resolution_text:"FHD|2K|4K", booking:{enabled:true,can_book:false},
+        games:[{game_id:9,launcher_type:"Epic"}, {game_id:95,launcher_type:" Steam "}]};
+    for (const id of [0, 95, 10]) {
+        const {xhr,calls} = api.start("pcs", {id});
+        assert.equal(xhr.url.searchParams.get("expand"), id ? "games" : null);
+        assert.equal(xhr.url.searchParams.get("fields").includes("games.launcher_type"), !!id);
+        xhr.reply(200, {items:[row,{id:6,microphone:true,streaming_microphone:false,resolution_text:"FULLHD"}],
+            _meta:{currentPage:1,pageCount:1,totalCount:2}});
+        const [pc, other] = calls[0].result.items;
+        assert.equal(api.modes(pc), "FHD|2K|4K|*");
+        assert.equal(api.modes(other), "FHD");
+        assert.equal(pc.launcher, id === 95 ? "Steam" : "");
+        assert.equal(pc.bookingEnabled, true);
+        assert.equal(pc.microphone, true);
+        assert.equal(other.microphone, false);
+    }
 });
 
 test("library reads pc.games, including per-game launcher and optional artwork", () => {
