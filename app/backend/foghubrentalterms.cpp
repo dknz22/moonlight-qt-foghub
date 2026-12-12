@@ -4,6 +4,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
+#include <QHostAddress>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLockFile>
@@ -14,7 +15,31 @@
 #include <limits>
 #include <utility>
 
+QJsonObject FogHubRentalTerms::parseVoiceLink(QString value)
+{
+    value = value.trimmed();
+    if (value.isEmpty() || value.size() > 2048) return {};
+    if (!value.contains("://")) value.prepend("fogmic://");
+    const QUrl url(value, QUrl::StrictMode);
+    if (!url.isValid() || url.scheme() != "fogmic") return {};
+    const QHostAddress host(url.host());
+    const auto user = url.userName(QUrl::FullyDecoded);
+    const auto password = url.password(QUrl::FullyDecoded);
+    if (host.isNull() || host.isLoopback() || host.isMulticast() ||
+            host.isLinkLocal() || host.isEqual(QHostAddress::AnyIPv4) || host.isEqual(QHostAddress::AnyIPv6) ||
+            url.port() <= 0 || user.isEmpty() || password.isEmpty() || url.hasFragment() ||
+            url.hasQuery() || (!url.path().isEmpty() && url.path() != "/")) return {};
+    return {{"host", host.toString()}, {"port", url.port()}, {"user", user}, {"password", password}};
+}
+
 namespace {
+QJsonObject voiceEndpoint(const QJsonObject& response)
+{
+    // PcPlaySuccessResponse carries the credentials at the top level only.
+    // The pc flags, session metadata and url_moonlight are never destinations.
+    return FogHubRentalTerms::parseVoiceLink(response.value("url_microphone").toString());
+}
+
 QVariant integer(const QJsonValue& value)
 {
     if (!value.isDouble()) return {};
@@ -181,6 +206,7 @@ void FogHubRentalTerms::abortReply()
 
 void FogHubRentalTerms::reset()
 {
+    m_VoiceEndpoint = {};
     abortReply();
     clearQuote();
     m_StartState = QStringLiteral("idle");
@@ -341,6 +367,9 @@ void FogHubRentalTerms::clearAccess()
 
 void FogHubRentalTerms::requestActiveAccess()
 {
+    // Only the optional microphone refresh can run while access is ready.
+    // A user-initiated check fetches the same report and must take priority.
+    if (m_Reply && activePcId()) abortReply();
     if (m_Reply || !m_Account || m_Account->state() != "signedIn" ||
             m_StartState != "active" || m_SessionId <= 0) return;
     beginAccess(true);
@@ -373,6 +402,7 @@ void FogHubRentalTerms::beginAccess(bool userRequested)
 
 void FogHubRentalTerms::denyAccess(const QString& reason)
 {
+    m_VoiceEndpoint = {};
     clearAccess();
     m_AccessState = QStringLiteral("error");
     m_AccessError = reason;
@@ -420,6 +450,8 @@ void FogHubRentalTerms::receiveAccess(Step step, const QJsonObject& body)
         return;
     }
     if (step == Step::AccessReport) {
+        const auto voice = voiceEndpoint(body);
+        if (!voice.isEmpty()) m_VoiceEndpoint = voice;
         if (game) m_Game = game;
         const auto pc = body.value("pc").toObject();
         m_PcInfo.insert(pcInfoFrom(pc));
@@ -561,7 +593,7 @@ void FogHubRentalTerms::read(Step step)
         endpoint = Endpoint::Session;
         query.addQueryItem("id", QString::number(m_SessionId));
         query.addQueryItem("fields", "id,pc_id,game_id,status");
-    } else if (step == Step::AccessReport) {
+    } else if (step == Step::AccessReport || step == Step::VoiceReport) {
         endpoint = Endpoint::RentalStatus;
         query.addQueryItem("id", QString::number(m_Pc));
         if (m_ResumedSession) query.addQueryItem("withResume", "1");
@@ -593,6 +625,16 @@ void FogHubRentalTerms::complete(QNetworkReply* reply, Step step)
     const auto body = validTransport ? QJsonDocument::fromJson(reply->readAll()).object() : QJsonObject();
     if (step == Step::Submit) submitted(status, validTransport, body);
     else if (status == 401) { m_Account->expireSession(); return; }
+    else if (step == Step::VoiceReport) {
+        const auto row = body.value("session").toObject();
+        const auto game = sessionGame(row);
+        if (validTransport && body.value("result").toString() == "success" && activePcId() &&
+                integer(body.value("pc").toObject().value("id")).toLongLong() == m_Pc &&
+                sessionNumber(row, m_Pc, 0) == m_SessionId && game >= 0 && (!game || !m_Game || m_Game == game) &&
+                (!row.contains("status") || integer(row.value("status")).toLongLong() == 1))
+            m_VoiceEndpoint = voiceEndpoint(body);
+        return;
+    }
     else if (step == Step::AccessAddress && !validTransport &&
              (status == 0 || status == 409 || (status >= 500 && status < 600))) {
         // The authorized report identified this user's exact active rental.
@@ -761,6 +803,7 @@ void FogHubRentalTerms::submitted(int status, bool validTransport, const QJsonOb
             (!row.contains("status") || integer(row.value("status")).toLongLong() == 1) &&
             (!row.contains("insecure") || !m_Quote.contains("insecure") || row.value("insecure") == QJsonValue(insecure())) &&
             (!row.contains("use_bonus") || !m_Quote.contains("use_bonus") || row.value("use_bonus") == QJsonValue(useBonus()))) {
+        m_VoiceEndpoint = voiceEndpoint(body);
         m_StartedHere = true;
         m_ResumedSession = resume();
         if (m_ResumedSession) m_ResumeAfter = QDateTime::currentMSecsSinceEpoch() + 25000;
@@ -769,6 +812,16 @@ void FogHubRentalTerms::submitted(int status, bool validTransport, const QJsonOb
     }
     m_Recovering = true;
     m_StartState = QStringLiteral("uncertain");
+}
+
+QJsonObject FogHubRentalTerms::takeVoiceEndpoint()
+{
+    return activePcId() ? std::exchange(m_VoiceEndpoint, QJsonObject()) : QJsonObject();
+}
+
+void FogHubRentalTerms::refreshVoiceEndpoint()
+{
+    if (!m_Reply && activePcId() && m_SessionId > 0) read(Step::VoiceReport);
 }
 
 void FogHubRentalTerms::accept(const QJsonObject& body, int pcId, int gameId)

@@ -259,6 +259,11 @@ echo Deploying Qt dependencies
 %WINDEPLOYQT_CMD% --dir %DEPLOY_FOLDER% --%BUILD_CONFIG% --qmldir %SOURCE_ROOT%\app\gui --no-opengl-sw --no-compiler-runtime --no-sql %WINDEPLOYQT_ARGS% %BUILD_FOLDER%\app\%BUILD_CONFIG%\Moonlight.exe
 if !ERRORLEVEL! NEQ 0 goto Error
 
+if "%ARCH%"=="x64" if defined FOGHUB_UCRT64 (
+    pwsh -NoProfile -File "%SOURCE_ROOT%\scripts\build-foghub-voice.ps1" -DeployDir "%DEPLOY_FOLDER%" -Test
+    if !ERRORLEVEL! NEQ 0 goto Error
+)
+
 echo Deleting unused files
 rem Qt 5.x directories
 rmdir /s /q %DEPLOY_FOLDER%\QtQuick\Controls.2\Fusion

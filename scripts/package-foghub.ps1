@@ -23,6 +23,10 @@ try {
     # Explicit deployment inputs keep portable profiles, logs, caches and signing material out.
     Copy-Item -LiteralPath $exe.FullName -Destination $stage
     Copy-Item "$DeployDir/*.dll","$DeployDir/gamecontrollerdb.txt" $stage
+    $voice = New-Item -ItemType Directory -Force "$stage/tools/echowarp"
+    foreach ($file in 'EchoWarp.exe','EchoWarp-0.9.1.exe','LICENSE','THIRD_PARTY_NOTICES.md','LICENSE-opus.txt','LICENSE-speexdsp.txt') {
+        Copy-Item -LiteralPath "$DeployDir/tools/echowarp/$file" -Destination $voice.FullName
+    }
     foreach ($name in 'qml','translations','tls','networkinformation','platforms','iconengines','imageformats','styles','generic','platforminputcontexts','qt.conf') {
         $src = Join-Path $DeployDir $name
         if (Test-Path $src) { Copy-Item -LiteralPath $src -Destination $stage -Recurse }

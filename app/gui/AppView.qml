@@ -13,6 +13,7 @@ CenteredGridView {
     property bool showHiddenGames
     property bool showGames
     property bool fogHubRental: false
+    property var rentalVoice: null
 
     id: appGrid
     focus: true
@@ -217,6 +218,7 @@ CenteredGridView {
             var segue = component.createObject(stackView, {
                                                    "appName": model.name,
                                                    "session": appModel.createSessionForApp(index),
+                                                   "rentalVoice": appGrid.rentalVoice,
                                                    "isResume": runningId === model.appid
                                                })
             stackView.push(segue)
@@ -357,6 +359,7 @@ CenteredGridView {
                 // successfully quitting the old app.
                 params.nextAppName = nextAppName
                 params.nextSession = appModel.createSessionForApp(nextAppIndex)
+                params.rentalVoice = appGrid.rentalVoice
             }
             else {
                 params.nextAppName = null

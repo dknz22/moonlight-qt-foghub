@@ -127,6 +127,15 @@ FogHubPage {
                 startButton.visible && !endedSessionId && !returningFromPlans ? startButton : topUp.visible ? topUp : scroll
 
     Backend.FogHubRentalTerms { id: terms; account: page.account }
+    Backend.FogHubVoice {
+        id: voice
+        objectName: "rentalVoice"
+        property var consentSession: 0
+        onArmedChanged: consentSession = armed ? terms.sessionId : 0
+    }
+    readonly property alias micController: voice
+    readonly property bool supportsVoice: voice.available && signedIn &&
+        (activeRental ? terms.pcInfo.microphone === true : features.microphone === true)
     End.FogHubRentalEnd {
         id: closer
         account: page.account
@@ -153,13 +162,20 @@ FogHubPage {
             if (!page.matchesResume() || !page.resumeRequest.openingHost || computerIndex < 0) return
             page.resumeRequest = null
             page.needsLoad = true
+            voice.bind(terms, computerName)
             stackView.push("qrc:/gui/AppView.qml", {computerIndex: computerIndex, objectName: computerName,
-                           showGames: true, fogHubRental: true})
+                           showGames: true, fogHubRental: true, rentalVoice: voice.available ? voice : null})
         }
     }
     Connections {
         target: terms
         function onChanged() {
+            if (voice.armed) {
+                if ((voice.consentSession && voice.consentSession !== terms.sessionId) ||
+                        terms.startError === "closed" || terms.startError === "changed")
+                    voice.armed = false
+                else if (terms.sessionId) voice.consentSession = terms.sessionId
+            }
             page.updateSavedHost()
             if (page.openAfterStart) Qt.callLater(page.openStartedRental)
             if (page.reviewFreshQuote && (terms.startState === "active" ||
@@ -187,6 +203,7 @@ FogHubPage {
     }
     FogHubRentalConfirmation {
         id: confirmation
+        microphone: page.supportsVoice ? voice : null
         onDismissed: function(offer) {
             if (page.hadPair && offer.requiresPin && page.sameOffer(offer)) page.refreshTerms()
         }
@@ -233,12 +250,14 @@ FogHubPage {
     onQuotedChanged: if (quoted) Qt.callLater(rememberRate)
     onRateChanged: if (quoted) Qt.callLater(rememberRate)
     StackView.onDeactivating: {
+        voice.test(false)
         homeAction = ""
         reviewEndOnLoad = false
         if (terms.activeAccessState === "checking" || resumeRequest) needsLoad = true
         cancelActions()
     }
     onAccountChanged: {
+        if (voice) voice.armed = false
         endedSessionId = 0
         endShortcutSession = 0
         needsLoad = true
@@ -248,6 +267,7 @@ FogHubPage {
     onSignedInChanged: {
         needsLoad = true
         if (!signedIn) {
+            if (voice) voice.armed = false
             homeAction = ""
             if (previousSessionId) leftHistoryAccount = true
             replacedRate = lastRate = -1
@@ -375,6 +395,7 @@ FogHubPage {
         if (!signedIn || computer !== pcId || session <= 0 || session === endedSessionId ||
                 (session !== expectedSessionId && session !== terms.sessionId && session !== closer.sessionId)) return
         endedSessionId = session
+        voice.armed = false
         cancelActions()
         if (shouldLeaveEndShortcut(session)) {
             stackView.pop()
@@ -599,7 +620,7 @@ FogHubPage {
                                 favorites: page.account ? page.account.favorites : null
                                 enabled: pcId > 0 && !page.pending && !page.restoring
                                 onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
-                                KeyNavigation.down: featuresPanel.toggle.visible ? featuresPanel.toggle : bonusChoices.visible ? spend : page.entryFocus
+                                KeyNavigation.down: featuresPanel.toggle.visible ? featuresPanel.toggle : bonusChoices.visible ? spend : mic.visible ? mic.toggle : page.entryFocus
                                 onClicked: {
                                     if (!page.current || !enabled) return
                                     page.returningFromBookmark = true
@@ -730,7 +751,7 @@ FogHubPage {
                         Layout.alignment: Qt.AlignTop
                         record: page.activeRental || page.expectedSessionId ? null : page.features
                         toggle.KeyNavigation.up: bookmark
-                        toggle.KeyNavigation.down: bonusChoices.visible ? spend : page.entryFocus
+                        toggle.KeyNavigation.down: bonusChoices.visible ? spend : mic.visible ? mic.toggle : page.entryFocus
                         toggle.onActiveFocusChanged: if (toggle.activeFocus) scroll.reveal(toggle)
                         onExpandedChanged: Qt.callLater(function() { scroll.reveal(featuresPanel) })
                     }
@@ -835,11 +856,21 @@ FogHubPage {
                                     onActiveFocusChanged: if (activeFocus) scroll.reveal(this)
                                     KeyNavigation.left: spend
                                     KeyNavigation.up: spend
-                                    KeyNavigation.down: startButton
+                                    KeyNavigation.down: mic.visible ? mic.toggle : startButton
                                 }
                             }
                         }
                     }
+                }
+                FogHubMicCard {
+                    id: mic
+                    Layout.fillWidth: true
+                    voice: page.micController
+                    visible: page.supportsVoice && (page.quoted || page.activeRental)
+                    enabled: !page.pending
+                    above: bonusChoices.visible ? earn : featuresPanel.toggle.visible ? featuresPanel.toggle : bookmark
+                    below: page.entryFocus
+                    onReveal: scroll.reveal(mic)
                 }
                 Text {
                     Layout.fillWidth: true
@@ -894,7 +925,8 @@ FogHubPage {
                 onActiveFocusChanged: if (activeFocus) page.returningFromPlans = false
                 onClicked: page.reviewStart()
                 Keys.onUpPressed: function(event) {
-                    if (bonusChoices.visible && bonusChoices.enabled)
+                    if (mic.visible) mic.settings.forceActiveFocus(Qt.TabFocusReason)
+                    else if (bonusChoices.visible && bonusChoices.enabled)
                         (terms.useBonus ? spend : earn).forceActiveFocus(Qt.TabFocusReason)
                     else if (featuresPanel.toggle.visible) featuresPanel.toggle.forceActiveFocus(Qt.TabFocusReason)
                     else if (bookmark.enabled) bookmark.forceActiveFocus(Qt.TabFocusReason)
@@ -927,6 +959,7 @@ FogHubPage {
                 text: qsTr("Continue")
                 accent: true
                 onClicked: page.continueRental()
+                KeyNavigation.up: mic.visible ? mic.settings : bookmark
                 KeyNavigation.right: endButton.visible ? endButton : topUp
                 KeyNavigation.down: actions.columns === 1 && endButton.visible ? endButton : topUp
             }
@@ -943,7 +976,7 @@ FogHubPage {
                 onClicked: page.reviewEnd()
                 KeyNavigation.left: resume.visible ? resume : null
                 KeyNavigation.right: topUp
-                KeyNavigation.up: resume.visible ? resume : null
+                KeyNavigation.up: resume.visible ? resume : mic.visible ? mic.settings : null
                 KeyNavigation.down: actions.columns === 2 && resume.visible ? refresh : topUp
             }
             FogHubButton {

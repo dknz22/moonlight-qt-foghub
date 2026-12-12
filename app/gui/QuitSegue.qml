@@ -8,6 +8,7 @@ Item {
     property string appName
     property var quitRunningAppFn
     property Session nextSession : null
+    property var rentalVoice: null
     property string nextAppName : ""
 
     property string stageText : qsTr("Quitting %1...").arg(appName)
@@ -24,7 +25,8 @@ Item {
         // If we're supposed to launch another game after this, do so now
         if (error === undefined && nextSession !== null) {
             var component = Qt.createComponent("StreamSegue.qml")
-            var segue = component.createObject(stackView, {"appName": nextAppName, "session": nextSession})
+            var segue = component.createObject(stackView, {"appName": nextAppName, "session": nextSession,
+                                                          "rentalVoice": rentalVoice})
             stackView.replace(segue)
         }
         else {

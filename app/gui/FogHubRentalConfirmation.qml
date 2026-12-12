@@ -6,6 +6,7 @@ import QtQuick.Layouts 1.3
 Popup {
     id: dialog
     property bool ending: false
+    property var microphone: null
     objectName: ending ? "rentalEndConfirmation" : "rentalConfirmation"
     property var offer: null
     property Item opener
@@ -147,6 +148,18 @@ Popup {
                 }
             }
         }
+        Switch {
+            id: mic
+            objectName: "confirmMicrophone"
+            visible: !dialog.ending && !!dialog.microphone
+            Layout.fillWidth: true
+            checked: !!dialog.microphone && dialog.microphone.armed
+            text: qsTr("Microphone in game")
+            onToggled: dialog.microphone.armed = checked
+            Keys.onReturnPressed: dialog.microphone.armed = !checked
+            Keys.onEnterPressed: dialog.microphone.armed = !checked
+            KeyNavigation.down: cancel
+        }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -156,6 +169,7 @@ Popup {
                 Layout.fillWidth: true
                 text: qsTr("Cancel")
                 onClicked: dialog.close()
+                KeyNavigation.up: mic.visible ? mic : null
                 KeyNavigation.right: accept
             }
             FogHubButton {
@@ -167,6 +181,7 @@ Popup {
                 enabled: !!dialog.offer
                 opacity: enabled ? 1 : 0.6
                 onClicked: dialog.submit()
+                KeyNavigation.up: mic.visible ? mic : null
                 KeyNavigation.left: cancel
             }
         }

@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Validate stable tag
@@ -53,7 +54,18 @@ jobs:
           tools: tools_qtcreator_gui
           cache: true
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: third_party/echowarp/go.sum
+      - uses: msys2/setup-msys2@v2
+        id: voice
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-opus mingw-w64-ucrt-x86_64-speexdsp
       - name: Build and stage the client
+        env:
+          FOGHUB_UCRT64: ${{ steps.voice.outputs.msys2-location }}\ucrt64
         shell: cmd
         run: scripts\build-arch.bat Release x64
       - name: Authenticate for Windows code signing

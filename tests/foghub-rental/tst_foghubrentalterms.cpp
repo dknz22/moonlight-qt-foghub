@@ -98,6 +98,103 @@ private slots:
     }
     void init() { storedToken.clear(); QSettings().clear(); }
 
+    void microphoneBelongsToOneVerifiedRental() {
+        Fixture f;
+        f.signIn();
+        f.terms.load(8, 3);
+        f.network.latest->finish(200, page({session()}));
+        auto report = started();
+        report["url_microphone"] = "fogmic://user:p%40ss%3Aword@192.0.2.1:4415/";
+        f.network.latest->finish(200, report);
+        QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+        f.network.latest->finish(200, playable());
+        const auto endpoint = f.terms.takeVoiceEndpoint();
+        QCOMPARE(endpoint.value("host").toString(), QString("192.0.2.1"));
+        QCOMPARE(endpoint.value("user").toString(), QString("user"));
+        QCOMPARE(endpoint.value("port").toInt(), 4415);
+        QCOMPARE(endpoint.value("password").toString(), QString("p@ss:word"));
+        QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+        QVERIFY(!f.terms.pcInfo().contains("url_microphone"));
+        f.terms.refreshVoiceEndpoint();
+        report["session"] = session(123);
+        f.network.latest->finish(200, report);
+        QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+        report["session"] = session();
+        for (auto bad : {"user:pw@127.0.0.1:1234", "user:@192.0.2.1:1234",
+                         "user:pw@192.0.2.1:0", "user:pw@192.0.2.1:12/log", "https://user:pw@192.0.2.1:4415"}) {
+            f.terms.refreshVoiceEndpoint();
+            report["url_microphone"] = bad;
+            f.network.latest->finish(200, report);
+            QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+        }
+        f.terms.refreshVoiceEndpoint();
+        report["url_microphone"] = "user:abc@192.0.2.1:4415";
+        f.network.latest->finish(200, report);
+        f.account.logout();
+        QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+    }
+
+    void reconnectTakesPriorityOverMicrophoneRefresh() {
+        Fixture f;
+        f.signIn();
+        f.terms.load(8, 3);
+        f.network.latest->finish(200, page({session()}));
+        f.network.latest->finish(200, started());
+        f.network.latest->finish(200, playable());
+        f.terms.refreshVoiceEndpoint();
+        auto* background = f.network.latest;
+        f.terms.requestActiveAccess();
+        QVERIFY(f.network.latest != background);
+        QCOMPARE(f.terms.activeAccessState(), QString("checking"));
+        auto report = started();
+        report["url_microphone"] = "fogmic://user:fresh@192.0.2.1:4415";
+        f.network.latest->finish(200, report);
+        f.network.latest->finish(200, playable());
+        f.network.latest->finish(200, started());
+        QVERIFY(f.terms.activeAccessVerified());
+        QCOMPARE(f.terms.takeVoiceEndpoint().value("password").toString(), QString("fresh"));
+        f.terms.refreshVoiceEndpoint();
+        f.network.latest->finish(401);
+        QVERIFY(f.account.state() != "signedIn");
+        QVERIFY(!f.terms.activePcId());
+    }
+
+    void microphoneFromPlayOrPlaySuccess() {
+        for (bool fromReceipt : {false, true}) {
+            Fixture f;
+            f.start();
+            auto receipt = started();
+            auto report = started();
+            report["url_microphone"] = QJsonValue::Null;
+            auto& response = fromReceipt ? receipt : report;
+            response["url_microphone"] = "fogmic://user:secret@192.0.2.9:5050";
+            f.network.latest->finish(200, receipt);
+            f.network.latest->finish(200, report);
+            QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+            f.network.latest->finish(200, playable());
+            QCOMPARE(f.terms.takeVoiceEndpoint().value("host").toString(), QString("192.0.2.9"));
+            QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+            QSettings().clear();
+        }
+    }
+
+    void onlyUseDocumentedMicrophoneDestination() {
+        Fixture f;
+        f.start();
+        auto receipt = started();
+        auto report = started();
+        const auto decoy = "fogmic://user:pw@192.0.2.1:4415";
+        receipt["url_microphone"] = QJsonValue::Null;
+        receipt["voice_chat"] = decoy;
+        report["pc"] = QJsonObject{{"id", 8}, {"microphone", true}, {"streaming_microphone", true},
+                                    {"url_microphone", decoy}};
+        f.network.latest->finish(200, receipt);
+        f.network.latest->finish(200, report);
+        f.network.latest->finish(200, playable());
+        QCOMPARE(f.terms.activePcId(), 8);
+        QVERIFY(f.terms.takeVoiceEndpoint().isEmpty());
+    }
+
     void repeatRentalUsesTwoBindingChecksAndNoPinThenReadsCurrentSession() {
         Fixture f;
         f.signIn();

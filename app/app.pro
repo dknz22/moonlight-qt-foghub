@@ -1,4 +1,5 @@
 QT += core quick network quickcontrols2 svg
+win32: QT += widgets
 CONFIG += c++17
 
 unix:!macx {
@@ -175,6 +176,7 @@ SOURCES += \
     backend/foghubhistory.cpp \
     backend/foghubreview.cpp \
     backend/foghubrentalterms.cpp \
+    backend/foghubvoice.cpp \
     backend/foghubrentalend.cpp \
     backend/foghubrentalpairing.cpp \
     backend/foghubtokenstore.cpp \
@@ -231,6 +233,7 @@ HEADERS += \
     backend/foghubhistory.h \
     backend/foghubreview.h \
     backend/foghubrentalterms.h \
+    backend/foghubvoice.h \
     backend/foghubrentalend.h \
     backend/foghubrentalpairing.h \
     backend/foghubtokenstore.h \

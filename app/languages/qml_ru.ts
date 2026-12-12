@@ -2854,6 +2854,10 @@
 <context>
     <name>FogHubRentalConfirmation</name>
     <message>
+        <source>Microphone in game</source>
+        <translation>Микрофон в игре</translation>
+    </message>
+    <message>
         <source>Start this rental?</source>
         <translation>Начать аренду?</translation>
     </message>
@@ -3897,6 +3901,179 @@
     <message>
         <source>FH Cloud</source>
         <translation>FH Cloud</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubMicCard</name>
+    <message>
+        <source>Microphone in game</source>
+        <translation>Микрофон в игре</translation>
+    </message>
+    <message>
+        <source>Your voice is sent only during streaming. You can mute it from the system tray.</source>
+        <translation>Голос передаётся только во время трансляции. Выключить микрофон можно в трее.</translation>
+    </message>
+    <message>
+        <source>Microphone settings</source>
+        <translation>Настройки микрофона</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Готово</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubMicTray</name>
+    <message>
+        <source>Paste link and connect</source>
+        <translation>Вставить ссылку и подключиться</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Скрыть</translation>
+    </message>
+    <message>
+        <source>Microphone in game</source>
+        <translation>Микрофон в игре</translation>
+    </message>
+    <message>
+        <source>Turn microphone off</source>
+        <translation>Выключить микрофон</translation>
+    </message>
+    <message>
+        <source>Turn microphone on</source>
+        <translation>Включить микрофон</translation>
+    </message>
+    <message>
+        <source>Retry</source>
+        <translation>Повторить</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubMicControls</name>
+    <message>
+        <source>Signed in, but the audio connection failed. Try reconnecting.</source>
+        <translation>Вход выполнен, но аудиосоединение не установлено. Попробуйте подключиться ещё раз.</translation>
+    </message>
+    <message>
+        <source>Microphone volume is set to zero.</source>
+        <translation>Громкость микрофона установлена на ноль.</translation>
+    </message>
+    <message>
+        <source>No input signal. Check the selected device and the mute button on your microphone.</source>
+        <translation>Нет сигнала. Проверьте выбранное устройство и кнопку отключения звука на микрофоне.</translation>
+    </message>
+    <message>
+        <source>Microphone off</source>
+        <translation>Микрофон выключен</translation>
+    </message>
+    <message>
+        <source>Local test · Speak into the microphone</source>
+        <translation>Локальная проверка · Скажите что-нибудь</translation>
+    </message>
+    <message>
+        <source>Connecting…</source>
+        <translation>Подключение…</translation>
+    </message>
+    <message>
+        <source>Sending voice</source>
+        <translation>Голос передаётся</translation>
+    </message>
+    <message>
+        <source>Reconnecting…</source>
+        <translation>Переподключение…</translation>
+    </message>
+    <message>
+        <source>Hold F%1 to talk</source>
+        <translation>Для разговора удерживайте F%1</translation>
+    </message>
+    <message>
+        <source>Check the input device and microphone permissions.</source>
+        <translation>Проверьте устройство ввода и доступ к микрофону.</translation>
+    </message>
+    <message>
+        <source>This PC does not accept microphone audio.</source>
+        <translation>ПК не принимает звук с микрофона.</translation>
+    </message>
+    <message>
+        <source>Cannot reach the microphone server.</source>
+        <translation>Сервер микрофона недоступен.</translation>
+    </message>
+    <message>
+        <source>FogHub did not send a microphone link. Copy it from your active rental and paste it here.</source>
+        <translation>FogHub не прислал ссылку на микрофон. Скопируйте её из текущей аренды и вставьте здесь.</translation>
+    </message>
+    <message>
+        <source>Invalid link. Copy the full microphone link for this rental.</source>
+        <translation>Неверная ссылка. Скопируйте ссылку на микрофон целиком из текущей аренды.</translation>
+    </message>
+    <message>
+        <source>Microphone access denied. Paste a fresh link for this rental.</source>
+        <translation>Сервер отклонил подключение. Вставьте новую ссылку на микрофон из текущей аренды.</translation>
+    </message>
+    <message>
+        <source>Incompatible EchoWarp version.</source>
+        <translation>Несовместимая версия EchoWarp.</translation>
+    </message>
+    <message>
+        <source>Microphone component missing.</source>
+        <translation>Компонент микрофона не найден.</translation>
+    </message>
+    <message>
+        <source>Microphone disconnected.</source>
+        <translation>Микрофон отключён.</translation>
+    </message>
+    <message>
+        <source>Input device</source>
+        <translation>Устройство ввода</translation>
+    </message>
+    <message>
+        <source>System default</source>
+        <translation>По умолчанию в системе</translation>
+    </message>
+    <message>
+        <source>Device unavailable</source>
+        <translation>Устройство недоступно</translation>
+    </message>
+    <message>
+        <source>Refresh devices</source>
+        <translation>Обновить список устройств</translation>
+    </message>
+    <message>
+        <source>Input level</source>
+        <translation>Уровень сигнала</translation>
+    </message>
+    <message>
+        <source>Stop test</source>
+        <translation>Остановить проверку</translation>
+    </message>
+    <message>
+        <source>Test microphone locally</source>
+        <translation>Проверить микрофон локально</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Громкость</translation>
+    </message>
+    <message>
+        <source>Noise suppression</source>
+        <translation>Шумоподавление</translation>
+    </message>
+    <message>
+        <source>Push to talk</source>
+        <translation>Говорить по нажатию</translation>
+    </message>
+    <message>
+        <source>Toggle microphone</source>
+        <translation>Включить или выключить</translation>
+    </message>
+    <message>
+        <source>Hold to talk</source>
+        <translation>Удерживать для разговора</translation>
+    </message>
+    <message>
+        <source>Shortcuts also reach the game. Choose unused keys.</source>
+        <translation>Игра тоже получит нажатия. Выберите свободные клавиши.</translation>
     </message>
 </context>
 </TS>

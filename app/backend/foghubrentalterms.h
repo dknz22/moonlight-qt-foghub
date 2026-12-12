@@ -72,6 +72,10 @@ public:
     qint64 activeOwnerId() const;
     bool activeAccessVerified() const;
     bool activeBindingOnly() const;
+    // Kept out of Q_PROPERTY, QML, the quote and the persistent rental guard.
+    static QJsonObject parseVoiceLink(QString value);
+    QJsonObject takeVoiceEndpoint();
+    void refreshVoiceEndpoint();
 
     Q_INVOKABLE void load(int pcId, int gameId, bool preferResume = false);
     Q_INVOKABLE void loadSession(int pcId, qint64 sessionId);
@@ -86,7 +90,7 @@ signals:
 
 private:
     enum class Step { Discover, Quote, Active, ClosedCount, VerifyQuote, Submit, KnownSession,
-                      AccessReport, AccessAddress, VerifyAccess };
+                      AccessReport, AccessAddress, VerifyAccess, VoiceReport };
     void select(int pcId, int gameId, qint64 expectedSession, bool preferResume);
     void checkNewRental();
     void beginAccess(bool userRequested);
@@ -124,6 +128,7 @@ private:
     QString m_StartState = QStringLiteral("idle");
     QString m_StartError;
     QJsonObject m_Quote;
+    QJsonObject m_VoiceEndpoint;
     QString m_Pin;
     QString m_Attempt;
     int m_Pc = 0, m_RequestedGame = 0, m_Game = 0;

@@ -8,6 +8,7 @@ import SystemProperties 1.0
 
 Item {
     property Session session
+    property var rentalVoice: null
     property string appName
     property string stageText : isResume ? qsTr("Resuming %1...").arg(appName) :
                                            qsTr("Starting %1...").arg(appName)
@@ -32,6 +33,7 @@ Item {
 
     function connectionStarted()
     {
+        if (rentalVoice) rentalVoice.begin()
         // Hide the UI contents so the user doesn't
         // see them briefly when we pop off the StackView
         stageSpinner.visible = false
@@ -51,6 +53,7 @@ Item {
 
     function quitStarting()
     {
+        if (rentalVoice) rentalVoice.end()
         // Avoid the push transition animation
         var component = Qt.createComponent("QuitSegue.qml")
         stackView.replace(stackView.currentItem, component.createObject(stackView, {"appName": appName}), StackView.Immediate)
@@ -61,6 +64,7 @@ Item {
 
     function sessionFinished(portTestResult)
     {
+        if (rentalVoice) rentalVoice.end()
         if (portTestResult !== 0 && portTestResult !== -1 && streamSegueErrorDialog.text) {
             streamSegueErrorDialog.text += "\n\n" + qsTr("This PC's Internet connection is blocking Moonlight. Streaming over the Internet may not work while connected to this network.")
         }

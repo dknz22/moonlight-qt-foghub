@@ -73,6 +73,7 @@
 #include "backend/foghubhistory.h"
 #include "backend/foghubreview.h"
 #include "backend/foghubrentalterms.h"
+#include "backend/foghubvoice.h"
 #include "backend/foghubrentalend.h"
 #include "backend/foghubrentalpairing.h"
 #include "backend/foghubwallet.h"
@@ -455,6 +456,10 @@ void configureSignalHandlers()
 
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_WIN
+    if (argc == 2 && QByteArray(argv[1]) == "--foghub-mic-tray")
+        return FogHubVoice::trayMain(argc, argv);
+#endif
     QCoreApplication::setApplicationVersion(VERSION_STR);
     FogHubUpdater::initialize();
     SDL_SetMainReady();
@@ -993,6 +998,7 @@ int main(int argc, char *argv[])
     qmlRegisterType<FogHubReview>("FogHubReview", 1, 0, "FogHubReview");
     qmlRegisterType<FogHubBookings>("FogHubBookings", 1, 0, "FogHubBookings");
     qmlRegisterType<FogHubRentalTerms>("FogHubRentalTerms", 1, 0, "FogHubRentalTerms");
+    qmlRegisterType<FogHubVoice>("FogHubRentalTerms", 1, 0, "FogHubVoice");
     qmlRegisterType<FogHubRentalEnd>("FogHubRentalEnd", 1, 0, "FogHubRentalEnd");
     qmlRegisterType<FogHubRentalPairing>("FogHubRentalPairing", 1, 0, "FogHubRentalPairing");
     qmlRegisterType<FogHubWallet>("FogHubWallet", 1, 0, "FogHubWallet");

@@ -23,6 +23,7 @@ Item {
             property int computerIndex: -1
             property bool showGames: false
             property bool fogHubRental: false
+            property var rentalVoice
         }
     }
     QtObject {
@@ -106,6 +107,48 @@ Item {
             var terms = browser.currentItem
             return {page: terms, library: library, opener: button, search: search, quote: control(terms, "quoteStub")}
         }
+        function test_mic_data() {
+            return [{tag:"wide", width:900, mouse:true}, {tag:"narrow", width:360, mouse:false}]
+        }
+        function test_mic(data) {
+            var route = openTerms(data.width, 23)
+            var controller = control(route.page, "rentalVoice")
+            var toggle = control(route.page, "rentalMic")
+            verify(!toggle.visible)
+            route.quote.pcInfo = {microphone:true}
+            route.quote.respond("ready", "Test PC", 3200, 16000, 300, 0)
+            tryCompare(toggle, "visible", true)
+            verify(!controller.armed)
+            press(toggle, data.mouse)
+            tryCompare(controller, "armed", true)
+            var settings = control(route.page, "micSettings")
+            press(settings, data.mouse)
+            var popup = control(route.page, "micDialog")
+            tryCompare(popup, "opened", true)
+            press(control(popup.contentItem, "micTest"), data.mouse)
+            verify(controller.testing)
+            press(control(popup.contentItem, "micDenoise"), data.mouse)
+            verify(controller.options.denoise)
+            press(control(popup.contentItem, "micPtt"), data.mouse)
+            verify(controller.options.ptt)
+            var shortcut = control(popup.contentItem, "micKey_talk")
+            compare(shortcut.currentIndex, 7)
+            shortcut.forceActiveFocus(Qt.TabFocusReason)
+            shortcut.activated(5)
+            compare(controller.options.talk, 6)
+            tryCompare(shortcut, "activeFocus", true)
+            compare(shortcut.currentIndex, 5)
+            if (data.mouse) press(control(popup.contentItem, "micDone"), true)
+            else keyClick(Qt.Key_Escape)
+            tryCompare(popup, "visible", false)
+            tryCompare(settings, "activeFocus", true)
+            verify(!controller.testing)
+            verify(controller.armed)
+            route.quote.setActive(42)
+            verify(controller.armed)
+            route.quote.setActive(43)
+            verify(!controller.armed)
+        }
         function back() {
             keyClick(Qt.Key_Escape)
             tryCompare(browser, "busy", false)
@@ -174,6 +217,10 @@ Item {
             var toggle = control(page, "rentalHardwareToggle")
             var start = control(page, "rentalStart")
             tryCompare(start, "activeFocus", true)
+            keyClick(Qt.Key_Up)
+            tryCompare(control(page, "micSettings"), "activeFocus", true)
+            keyClick(Qt.Key_Up)
+            tryCompare(control(page, "rentalMic"), "activeFocus", true)
             keyClick(Qt.Key_Up)
             tryCompare(control(page, "rentalEarnBonus"), "activeFocus", true)
             keyClick(Qt.Key_Up)
@@ -602,11 +649,21 @@ Item {
             compare(quote.hint, data.action === "continue")
             quote.resume = data.supportsResume
             quote.requiresPin = !data.supportsResume
+            quote.pcInfo = {microphone: true}
             quote.respond("ready", "Saved PC", 8000, 3400, 25, 0)
             tryCompare(page, "homeAction", "")
             var dialog = control(page, "rentalConfirmation")
             compare(dialog.visible, data.review)
-            if (data.review) compare(dialog.offer.resume, data.supportsResume)
+            if (data.review) {
+                compare(dialog.offer.resume, data.supportsResume)
+                var microphone = control(dialog.contentItem, "confirmMicrophone")
+                tryCompare(microphone, "visible", true)
+                verify(!microphone.checked)
+                press(microphone, data.supportsResume)
+                tryCompare(control(page, "rentalVoice"), "armed", true)
+                keyClick(Qt.Key_Down)
+                tryCompare(control(dialog.contentItem, "rentalCancel"), "activeFocus", true)
+            }
             compare(quote.confirmations, 0)
             compare(pairing.requests, 0)
         }

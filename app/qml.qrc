@@ -38,6 +38,9 @@
         <file>gui/FogHubSettings.qml</file>
         <file>gui/FogHubPreferenceGroup.qml</file>
         <file>gui/FogHubRentalTerms.qml</file>
+        <file>gui/FogHubMicCard.qml</file>
+        <file>gui/FogHubMicControls.qml</file>
+        <file>gui/FogHubMicTray.qml</file>
         <file>gui/FogHubRentalConfirmation.qml</file>
         <file>gui/FogHubTabs.qml</file>
         <file>gui/FogHubTabBar.qml</file>
