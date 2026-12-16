@@ -78,6 +78,9 @@ FogHubPage {
     readonly property bool freeRate: quoted && rate === 0
     readonly property bool hasBonus: quoted && terms.bonusMinutes >= 0
     readonly property bool bonusChoice: quoted && terms.state === "ready" && !expectedSessionId && terms.bonusMinutes > 0
+    readonly property string machineName: ((hasQuoteDetails || activeRental) && terms.pcName) || pcName ||
+                                          (pc && pc.name) || qsTr("PC #%1").arg(pcId)
+    readonly property string merchant: (activeRental && terms.pcInfo.merchant) || features.merchant || ""
     readonly property var quotePc: hasQuoteDetails ? terms.pcInfo : null
     readonly property var quoteGame: hasQuoteDetails && terms.gameInfo.id > 0 && (!gameId || terms.gameInfo.id === gameId) ? terms.gameInfo : null
     readonly property int selectedGameId: quoteGame ? quoteGame.id : gameId
@@ -119,7 +122,7 @@ FogHubPage {
     readonly property bool offerCurrent: !!confirmation.offer && sameOffer(confirmation.offer)
     readonly property bool endOfferCurrent: !!endDialog.offer && sameEndTarget(endDialog.offer)
     readonly property var displayedOffer: current && signedIn && quoted && !expectedSessionId && startState !== "active" ?
-            {pc: pcId, game: selectedGameId, account: account, name: machineName.text, rate: rate, rateText: rateLabel.text,
+            {pc: pcId, game: selectedGameId, account: account, name: page.machineName, rate: rate, rateText: rateLabel.text,
              title: selectedGame, launcher: launcher, metrics: metrics,
              balance: balance, bonus: terms.bonusMinutes, resume: terms.resume, requiresPin: terms.requiresPin,
              useBonus: terms.useBonus, insecure: terms.insecure} : null
@@ -357,7 +360,7 @@ FogHubPage {
     function rememberPlan(id) { selectedPlanId = id }
     function sameEndTarget(offer) {
         return !!offer && current && signedIn && offer.session === endTargetId && offer.pc === pcId &&
-               offer.account === account && offer.name === machineName.text
+               offer.account === account && offer.name === page.machineName
     }
     function syncEndTarget() {
         if (!closer) return
@@ -377,7 +380,7 @@ FogHubPage {
         if (!endTargetId || pending || endUnknown || endNeedsRefresh || endDialog.visible) return
         closer.prepare(endTargetId, pcId)
         if (closer.state === "ready" && closer.sessionId === endTargetId && closer.pcId === pcId)
-            endDialog.review({account: account, pc: pcId, session: endTargetId, name: machineName.text}, endButton)
+            endDialog.review({account: account, pc: pcId, session: endTargetId, name: page.machineName}, endButton)
     }
     function shouldLeaveEndShortcut(session) {
         return current && endShortcutSession === session && expectedSessionId === session && page.StackView.index > 0
@@ -574,17 +577,13 @@ FogHubPage {
                                 Layout.preferredHeight: 36
                                 source: "../res/desktop_windows-48px.svg"
                             }
-                            Text {
-                                id: machineName
+                            FogHubPcTitle {
                                 objectName: "rentalPcName"
                                 Layout.fillWidth: true
-                                text: ((page.hasQuoteDetails || page.activeRental) && terms.pcName) || page.pcName ||
-                                      (page.pc && page.pc.name) || qsTr("PC #%1").arg(page.pcId)
-                                textFormat: Text.PlainText
-                                color: "#FFFFFF"
-                                font.pixelSize: page.width < 600 ? 25 : 31
-                                font.weight: Font.Bold
-                                wrapMode: Text.Wrap
+                                name: page.machineName
+                                merchant: page.merchant
+                                nameSize: page.width < 600 ? 25 : 31
+                                heading: true
                             }
                             ColumnLayout {
                                 visible: !page.activeRental && !page.expectedSessionId
@@ -616,7 +615,7 @@ FogHubPage {
                                 id: bookmark
                                 objectName: "rentalBookmark"
                                 pcId: page.pcId
-                                pcName: machineName.text
+                                pcName: page.machineName
                                 favorites: page.account ? page.account.favorites : null
                                 enabled: pcId > 0 && !page.pending && !page.restoring
                                 onActiveFocusChanged: if (activeFocus) scroll.reveal(this)

@@ -453,7 +453,7 @@ FogHubPage {
                 height: list.cellHeight - (page.tableLayout ? 0 : 8)
                 focusPolicy: Qt.NoFocus
                 hoverEnabled: true
-                Accessible.name: [record.name, page.statusText(record), record.region,
+                Accessible.name: [Api.pcTitle(record.name, record.merchant), page.statusText(record), record.region,
                                    record.gpu, Api.displayModes(record), record.cpu, record.launcher,
                                    record.microphone ? qsTr("FH microphone") : "",
                                    record.fhCloud ? qsTr("FH Cloud") : "",
@@ -524,14 +524,12 @@ FogHubPage {
                     y: 9
                     width: page.compact ? bookmark.x - x - 6 : Math.max(212, parent.width * 0.28)
                     spacing: 3
-                    Text {
+                    FogHubPcTitle {
                         width: parent.width
-                        text: record.name
-                        textFormat: Text.PlainText
-                        color: "#FFFFFF"
-                        font.pixelSize: 18
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
+                        objectName: "compactPcTitle"
+                        name: record.name
+                        merchant: record.merchant || ""
+                        nameSize: 18
                     }
                     Row {
                         width: parent.width

@@ -172,9 +172,15 @@ public:
         network.setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
         NvHTTP http(m_Host.address, m_Host.httpsPort, m_Host.cert, m_Host.trueUid, &network);
         bool pinned = false;
+#ifdef FOGHUB_REPORTS
+        bool mismatch = false;
+#endif
         bool responseOk = false;
         connect(&network, &QNetworkAccessManager::encrypted, &network, [&](QNetworkReply* reply) {
             pinned = reply->sslConfiguration().peerCertificate() == m_Host.cert;
+#ifdef FOGHUB_REPORTS
+            mismatch = !pinned;
+#endif
             if (!pinned || m_Stop->loadAcquire()) reply->abort();
         });
         connect(&network, &QNetworkAccessManager::finished, &network, [&](QNetworkReply* reply) {
@@ -186,13 +192,28 @@ public:
             NvHTTP::verifyResponseStatus(xml);
             if (pinned && responseOk && NvHTTP::getXmlString(xml, "uniqueid") == m_Host.uuid &&
                     NvHTTP::getXmlString(xml, "PairStatus") == "1") verified = xml;
-        } catch (const QtNetworkReplyException&) {
-        } catch (const GfeHttpResponseException&) {
+        } catch (const QtNetworkReplyException& e) {
+#ifdef FOGHUB_REPORTS
+            *diagnostic = e.diagnostic;
+#endif
+        } catch (const GfeHttpResponseException& e) {
+#ifdef FOGHUB_REPORTS
+            *diagnostic = e.diagnostic;
+#endif
         }
+#ifdef FOGHUB_REPORTS
+        if (mismatch) *diagnostic = {FogReport::Reason::Certificate};
+        else if (verified.isEmpty() && diagnostic->reason == FogReport::Reason::Ignore)
+            *diagnostic = {FogReport::Reason::Identity};
+#endif
         emit checked(verified);
     }
 signals:
     void checked(QString verifiedXml);
+#ifdef FOGHUB_REPORTS
+public:
+    const QSharedPointer<FogReport::Failure> diagnostic = QSharedPointer<FogReport::Failure>::create();
+#endif
 private:
     const SavedHost m_Host;
     const QSharedPointer<QAtomicInt> m_Stop;
@@ -235,6 +256,14 @@ public:
 
     void discover()
     {
+#ifdef FOGHUB_REPORTS
+        connect(manager, &ComputerManager::discoveryDiagnostic, this, [this](const NvAddress& endpoint, FogReport::Failure error) {
+            if (state == "searching" && sameAddress(address, endpoint)) discoveryError = error;
+        });
+        connect(manager, &ComputerManager::pairingDiagnostic, this, [this](NvComputer* host, FogReport::Failure error) {
+            if (state == "pin" && host == target) pairingError = error;
+        });
+#endif
         connect(manager, &ComputerManager::computerStateChanged, this, &FogHubPairingAttempt::consider);
         connect(manager, &ComputerManager::pairingCompleted, this, [this](NvComputer* computer, const QString& error) {
             if (state != "pin" || computer != target) return;
@@ -272,7 +301,14 @@ public:
         // The global add-completed signal has no host identity. Only accept the
         // matching computerStateChanged event, or let discovery time out.
         QTimer::singleShot(10000, this, [this] {
-            if (state == "searching") finish(QStringLiteral("failed"));
+            if (state != "searching") return;
+#ifdef FOGHUB_REPORTS
+            if (observers) {
+                if (discoveryError.reason == FogReport::Reason::Ignore) discoveryError = {FogReport::Reason::Timeout};
+                discoveryError.send(FogReport::Stage::Discovery);
+            }
+#endif
+            finish(QStringLiteral("failed"));
         });
         manager->addNewHost(address, false);
     }
@@ -291,6 +327,9 @@ public:
             if (matches(receipt) && receipt->startedHere() && receipt->sessionId() > 0) {
                 authorizedSession = receipt->sessionId();
                 if (state == "paired") saveBinding(owner, pcId, authorizedSession, pairedHost);
+#ifdef FOGHUB_REPORTS
+                if (state == "failed" && observers) pairingError.send(FogReport::Stage::Pairing);
+#endif
             } else if (matches(receipt) && (receipt->startState() == "checking" || receipt->startState() == "starting")) {
                 return;
             }
@@ -352,6 +391,9 @@ private:
     {
         disconnect(manager, nullptr, this, nullptr);
         state = result;
+#ifdef FOGHUB_REPORTS
+        if (state == "failed" && authorizedSession && observers) pairingError.send(FogReport::Stage::Pairing);
+#endif
         pin.clear();
         emit changed();
         if (!observers && !(state == "paired" && receipt)) deleteLater();
@@ -369,6 +411,10 @@ private:
     SavedHost pairedHost;
     QPointer<FogHubRentalTerms> receipt;
     qint64 authorizedSession = 0;
+#ifdef FOGHUB_REPORTS
+    FogReport::Failure discoveryError;
+    FogReport::Failure pairingError;
+#endif
 };
 
 FogHubRentalPairing::~FogHubRentalPairing()
@@ -588,6 +634,9 @@ void FogHubRentalPairing::openForActive(QObject* object, FogHubRentalTerms* term
     if (generation != m_Generation) return;
     m_StopCheck.reset(new QAtomicInt(0));
     auto* check = new FogHubHostCheck(expected, m_StopCheck);
+#ifdef FOGHUB_REPORTS
+    const auto diagnostic = check->diagnostic;
+#endif
     connect(check, &FogHubHostCheck::checked, this, [=](const QString& xml) {
         if (generation != m_Generation) return;
         if (!m_Terms || !validAccess()) {
@@ -598,6 +647,9 @@ void FogHubRentalPairing::openForActive(QObject* object, FogHubRentalTerms* term
         auto* selected = savedHost(manager, m_Terms, current);
         if (xml.isEmpty() || !selected || current.uuid != expected.uuid || current.cert != expected.cert ||
                 current.httpsPort != expected.httpsPort) {
+#ifdef FOGHUB_REPORTS
+            if (xml.isEmpty()) diagnostic->send(FogReport::Stage::Access);
+#endif
             setState(QStringLiteral("hostUnavailable"));
             return;
         }

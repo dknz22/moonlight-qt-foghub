@@ -79,6 +79,24 @@ Item {
         function last() { return requests[requests.length - 1] }
         function widths() { return [{tag:"wide", w:900}, {tag:"narrow", w:360}] }
 
+        function test_banner_data() { return widths() }
+        function test_banner(scenario) {
+            open(scenario.w)
+            var games = rows(1, 24)
+            var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="231" height="87"><rect width="231" height="87" fill="red"/></svg>'
+            games[0].image = "data:image/svg+xml," + encodeURIComponent(svg)
+            respond(last(), games, false)
+            grid.currentIndex = 0
+            tryVerify(function() { return !!grid.currentItem })
+            var image = findChild(grid.currentItem, "artworkImage")
+            verify(!!image)
+            tryCompare(image, "status", Image.Ready)
+            compare(image.height, Math.round(image.width * 215 / 460))
+            compare(image.fillMode, Image.PreserveAspectFit)
+            verify(image.paintedWidth <= image.width + 1 && image.paintedHeight <= image.height + 1)
+            fuzzyCompare(image.paintedWidth / image.paintedHeight, 231 / 87, 0.05)
+        }
+
         function test_desktopLayout() {
             open(1920)
             tryCompare(grid, "width", 1824)

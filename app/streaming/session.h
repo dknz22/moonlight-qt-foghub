@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMap>
+#include "backend/foghubreport.h"
 #include <QSemaphore>
 #include <QQuickWindow>
 
@@ -101,6 +102,9 @@ class Session : public QObject
 public:
     explicit Session(NvComputer* computer, NvApp& app, StreamingPreferences *preferences = nullptr);
     virtual ~Session();
+#ifdef FOGHUB_REPORTS
+    void enableFogHubReports() { m_Report.active = true; }
+#endif
 
     Q_INVOKABLE bool initialize(QQuickWindow* qtWindow);
     Q_INVOKABLE void start();
@@ -145,6 +149,9 @@ signals:
     void launchWarningsChanged();
 
 private:
+#ifdef FOGHUB_REPORTS
+    FogReport::Startup m_Report;
+#endif
     void exec();
 
     bool startConnectionAsync();

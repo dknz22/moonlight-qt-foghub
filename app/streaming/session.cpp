@@ -1,3 +1,6 @@
+#if defined(FOGHUB_REPORTS) && defined(_WIN32)
+#include <winsock2.h>
+#endif
 #include "session.h"
 #include "settings/streamingpreferences.h"
 #include "streaming/streamutils.h"
@@ -72,8 +75,15 @@ CONNECTION_LISTENER_CALLBACKS Session::k_ConnCallbacks = {
 Session* Session::s_ActiveSession;
 QSemaphore Session::s_ActiveSessionSemaphore(1);
 
+#ifdef FOGHUB_REPORTS
+static thread_local FogReport::Startup* startupReport;
+#endif
+
 void Session::clStageStarting(int stage)
 {
+#ifdef FOGHUB_REPORTS
+    if (startupReport) startupReport->starting(stage);
+#endif
     // We know this is called on the same thread as LiStartConnection()
     // which happens to be the main thread, so it's cool to interact
     // with the GUI in these callbacks.
@@ -82,6 +92,16 @@ void Session::clStageStarting(int stage)
 
 void Session::clStageFailed(int stage, int errorCode)
 {
+#ifdef FOGHUB_REPORTS
+    if (startupReport) {
+#ifdef Q_OS_WIN
+        const int socketError = WSAGetLastError();
+#else
+        const int socketError = errno;
+#endif
+        startupReport->failed(stage, errorCode, socketError);
+    }
+#endif
     // Perform the port test now, while we're on the async connection thread and not blocking the UI.
     unsigned int portFlags = LiGetPortFlagsFromStage(stage);
     s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
@@ -155,6 +175,24 @@ void Session::clLogMessage(const char* format, ...)
     va_list ap;
 
     va_start(ap, format);
+#ifdef FOGHUB_REPORTS
+    if (startupReport) {
+#ifdef Q_OS_WIN
+        const int savedError = WSAGetLastError();
+#else
+        const int savedError = errno;
+#endif
+        va_list copy;
+        va_copy(copy, ap);
+        startupReport->log(format, copy);
+        va_end(copy);
+#ifdef Q_OS_WIN
+        WSASetLastError(savedError);
+#else
+        errno = savedError;
+#endif
+    }
+#endif
     SDL_LogMessageV(SDL_LOG_CATEGORY_APPLICATION,
                     SDL_LOG_PRIORITY_INFO,
                     format,
@@ -649,6 +687,10 @@ bool Session::initialize(QQuickWindow* qtWindow)
 #endif
 
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
+#ifdef FOGHUB_REPORTS
+        if (m_Report.active.exchange(false))
+            FogReport::Failure(FogReport::Reason::Failed).send(FogReport::Stage::Platform);
+#endif
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "SDL_InitSubSystem(SDL_INIT_VIDEO) failed: %s",
                      SDL_GetError());
@@ -671,6 +713,10 @@ bool Session::initialize(QQuickWindow* qtWindow)
     // Create a hidden window to use for decoder initialization tests
     SDL_Window* testWindow = StreamUtils::createTestWindow();
     if (!testWindow) {
+#ifdef FOGHUB_REPORTS
+        if (m_Report.active.exchange(false))
+            FogReport::Failure(FogReport::Reason::Failed).send(FogReport::Stage::VideoInit);
+#endif
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                      "Failed to create window for hardware decode test: %s",
                      SDL_GetError());
@@ -958,6 +1004,10 @@ bool Session::initialize(QQuickWindow* qtWindow)
     SDL_DestroyWindow(testWindow);
 
     if (!ret) {
+#ifdef FOGHUB_REPORTS
+        if (m_Report.active.exchange(false))
+            FogReport::Failure(FogReport::Reason::Configuration).send(FogReport::Stage::Stream);
+#endif
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return false;
     }
@@ -1664,9 +1714,15 @@ bool Session::startConnectionAsync()
                       !m_Preferences->multiController,
                       rtspSessionUrl);
     } catch (const GfeHttpResponseException& e) {
+#ifdef FOGHUB_REPORTS
+        m_Report.launchFailed(e.diagnostic);
+#endif
         emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()));
         return false;
     } catch (const QtNetworkReplyException& e) {
+#ifdef FOGHUB_REPORTS
+        m_Report.launchFailed(e.diagnostic);
+#endif
         emit displayLaunchError(e.toQString());
         return false;
     }
@@ -1747,9 +1803,16 @@ bool Session::startConnectionAsync()
                                                                          false);
     }
 
+#ifdef FOGHUB_REPORTS
+    startupReport = m_Report.active ? &m_Report : nullptr;
+#endif
     int err = LiStartConnection(&hostInfo, &m_StreamConfig, &k_ConnCallbacks,
                                 &m_VideoCallbacks, &m_AudioCallbacks,
                                 NULL, 0, NULL, 0);
+#ifdef FOGHUB_REPORTS
+    startupReport = nullptr;
+    m_Report.finish(err);
+#endif
     if (err != 0) {
         // We already displayed an error dialog in the stage failure
         // listener.
@@ -1787,6 +1850,9 @@ void Session::setShouldExit(bool quitHostApp)
         m_Preferences->quitAppAfter = true;
     }
 
+#ifdef FOGHUB_REPORTS
+    m_Report.stop();
+#endif
     m_ShouldExit = true;
 }
 
@@ -1811,6 +1877,9 @@ void Session::start()
 
 void Session::interrupt()
 {
+#ifdef FOGHUB_REPORTS
+    m_Report.stop();
+#endif
     // Stop any connection in progress
     LiInterruptConnection();
 

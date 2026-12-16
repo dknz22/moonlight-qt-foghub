@@ -136,7 +136,11 @@ Session* ComputerModel::createSessionForCurrentGame(int computerIndex)
 
     for (NvApp& app : computer->appList) {
         if (app.id == computer->currentGameId) {
-            return new Session(computer, app);
+            auto session = new Session(computer, app);
+#ifdef FOGHUB_REPORTS
+            if (FogHubRentalPairing::isSavedCloudHost(computer->uuid, computer->serverCert)) session->enableFogHubReports();
+#endif
+            return session;
         }
     }
 

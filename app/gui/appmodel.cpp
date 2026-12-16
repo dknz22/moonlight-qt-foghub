@@ -48,7 +48,11 @@ Session* AppModel::createSessionForApp(int appIndex)
     Q_ASSERT(appIndex >= 0 && appIndex < m_VisibleApps.count());
     NvApp app = m_VisibleApps.at(appIndex);
 
-    return new Session(m_Computer, app);
+    auto session = new Session(m_Computer, app);
+#ifdef FOGHUB_REPORTS
+    if (m_FogHubHost) session->enableFogHubReports();
+#endif
+    return session;
 }
 
 int AppModel::getDirectLaunchAppIndex()

@@ -45,6 +45,7 @@ function client() {
         get latest() { return xhr; },
         filter: api.filterComputers,
         modes: api.displayModes,
+        title: api.pcTitle,
         start(kind, options) {
             const calls = [];
             xhr = null;
@@ -146,9 +147,24 @@ test("PC list maps kopecks, preserves zeroes and keeps missing readings unknown"
     assert.equal(calls[0].result.more, false);
 });
 
+test("game tiles prefer the full banner and retain a distinct safe fallback", () => {
+    const {xhr, calls} = client().start("games", {mode:0});
+    xhr.reply(200, {items:[
+        {id:1, name:"Banner", url_image:"/header.jpg", url_capsule_image:"/small.jpg"},
+        {id:2, name:"Small", url_image:"file:///invalid", url_capsule_image:"/small.jpg"},
+        {id:3, name:"Same", url_image:"/header.jpg", url_capsule_image:"/header.jpg"}
+    ], _meta:{currentPage:1,pageCount:1,totalCount:3}});
+    const [banner, small, same] = calls[0].result.items;
+    assert.equal(banner.image, "https://foghub.ru/header.jpg");
+    assert.equal(banner.fallbackImage, "https://foghub.ru/small.jpg");
+    assert.equal(small.image, banner.fallbackImage);
+    assert.equal(small.fallbackImage, "");
+    assert.equal(same.fallbackImage, "");
+});
+
 test("PC tags use FH microphone support, complete modes and the selected game's launcher only", () => {
     const api = client();
-    const row = {id: 5, microphone:true, streaming_microphone:true, virtual_display:true,
+    const row = {id: 5, name:"10623X8", merchant:" Karahun ", microphone:true, streaming_microphone:true, virtual_display:true,
         resolution_text:"FHD|2K|4K", booking:{enabled:true,can_book:false},
         games:[{game_id:9,launcher_type:"Epic"}, {game_id:95,launcher_type:" Steam "}]};
     for (const id of [0, 95, 10]) {
@@ -158,6 +174,10 @@ test("PC tags use FH microphone support, complete modes and the selected game's 
         xhr.reply(200, {items:[row,{id:6,microphone:true,streaming_microphone:false,resolution_text:"FULLHD"}],
             _meta:{currentPage:1,pageCount:1,totalCount:2}});
         const [pc, other] = calls[0].result.items;
+        assert.ok(xhr.url.searchParams.get("fields").split(",").includes("merchant"));
+        assert.equal(api.title(pc.name, pc.merchant), "10623X8 · Karahun");
+        assert.equal(api.title(other.name, other.merchant), other.name);
+        assert.equal(api.title(pc.name, "  "), pc.name);
         assert.equal(api.modes(pc), "FHD|2K|4K|*");
         assert.equal(api.modes(other), "FHD");
         assert.equal(pc.launcher, id === 95 ? "Steam" : "");

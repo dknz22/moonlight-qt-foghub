@@ -299,6 +299,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     NvHTTP::verifyResponseStatus(getCert);
     if (NvHTTP::getXmlString(getCert, "paired") != "1")
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed pairing at stage #1";
         return PairState::FAILED;
     }
@@ -314,6 +317,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     if (unverifiedServerCert.isNull()) {
         Q_ASSERT(!unverifiedServerCert.isNull());
 
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Malformed};
+#endif
         qCritical() << "Failed to parse plaincert";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -333,6 +339,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     NvHTTP::verifyResponseStatus(challengeXml);
     if (NvHTTP::getXmlString(challengeXml, "paired") != "1")
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed pairing at stage #2";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -340,6 +349,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
 
     QByteArray challengeResponseData = decrypt(m_Http.getXmlStringFromHex(challengeXml, "challengeresponse"), aesKey);
     if (challengeResponseData.size() < hashLength + 16) {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Malformed};
+#endif
         qCritical() << "Invalid challengeresponse at stage #2";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -364,6 +376,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     NvHTTP::verifyResponseStatus(respXml);
     if (NvHTTP::getXmlString(respXml, "paired") != "1")
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed pairing at stage #3";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -371,6 +386,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
 
     QByteArray pairingSecret = NvHTTP::getXmlStringFromHex(respXml, "pairingsecret");
     if (pairingSecret.size() <= 16) {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Malformed};
+#endif
         qCritical() << "Invalid pairingsecret at stage #3";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -383,6 +401,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
                          serverSignature,
                          serverCertStr))
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Certificate};
+#endif
         qCritical() << "MITM detected";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -401,6 +422,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
 
     QByteArray clientSignature = signMessage(clientSecretData);
     if (clientSignature.isEmpty()) {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed to sign client pairing secret";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -418,6 +442,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     NvHTTP::verifyResponseStatus(secretRespXml);
     if (NvHTTP::getXmlString(secretRespXml, "paired") != "1")
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed pairing at stage #4";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;
@@ -430,6 +457,9 @@ NvPairingManager::pair(QString appVersion, QString pin, QSslCertificate& serverC
     NvHTTP::verifyResponseStatus(pairChallengeXml);
     if (NvHTTP::getXmlString(pairChallengeXml, "paired") != "1")
     {
+#ifdef FOGHUB_REPORTS
+        diagnostic = {FogReport::Reason::Pair};
+#endif
         qCritical() << "Failed pairing at stage #5";
         m_Http.openConnectionToString(m_Http.m_BaseUrlHttp, "unpair", nullptr, REQUEST_TIMEOUT_MS);
         return PairState::FAILED;

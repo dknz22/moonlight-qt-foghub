@@ -23,9 +23,12 @@ Item {
         anchors.rightMargin: 64
         spacing: 12
         readonly property real available: Math.max(0, width - spacing * 7 - featureWidth)
+        // At the table breakpoint, reserve room for the PC and merchant together.
+        readonly property int identityWidth: Math.max(198, Math.floor(available * 0.19))
+        readonly property real specsWidth: Math.max(0, available * 0.73 - identityWidth)
         readonly property int featureWidth: columns.gameScope ? 106 : 100
         Item {
-            width: Math.floor(cells.available * 0.19)
+            width: cells.identityWidth
             height: parent.height
             Image {
                 id: monitor
@@ -41,14 +44,12 @@ Item {
                 anchors.leftMargin: columns.header ? 0 : monitor.width + 12
                 anchors.right: parent.right
                 spacing: 3
-                Text {
+                FogHubPcTitle {
                     width: parent.width
-                    text: columns.header ? qsTr("Computer") : columns.record.name
-                    textFormat: Text.PlainText
-                    font.pixelSize: columns.header ? 14 : 16
-                    font.weight: Font.DemiBold
-                    color: "#FFFFFF"
-                    elide: Text.ElideRight
+                    objectName: "tablePcTitle"
+                    name: columns.header ? qsTr("Computer") : columns.record.name
+                    merchant: columns.header ? "" : columns.record.merchant || ""
+                    nameSize: columns.header ? 14 : 16
                 }
                 Row {
                     width: parent.width
@@ -74,11 +75,11 @@ Item {
 
         Repeater {
             // Reserve the same space for features in every row, including the header.
-            model: [0.135, 0.225, 0.18, 0, 0.085, 0.085, 0.10]
+            model: [1 / 4, 5 / 12, 1 / 3, 0, 0.085, 0.085, 0.10]
             Item {
                 id: cell
                 readonly property int field: index > 3 ? index - 1 : index
-                width: index === 3 ? cells.featureWidth : Math.floor(cells.available * modelData)
+                width: index === 3 ? cells.featureWidth : Math.floor((index < 3 ? cells.specsWidth : cells.available) * modelData)
                 height: cells.height
                 Column {
                     anchors.verticalCenter: parent.verticalCenter

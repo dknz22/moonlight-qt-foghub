@@ -22,13 +22,9 @@ function httpsImage(value) {
     return /^https:\/\/[a-z0-9.-]+(:[0-9]+)?([/?#][^\s\\]*)?$/i.test(url) ? url : ""
 }
 
-function artwork(row, fullSize) {
+function game(row) {
+    var banner = httpsImage(row.url_image)
     var capsule = httpsImage(row.url_capsule_image)
-    var cover = httpsImage(row.url_image)
-    return fullSize ? cover || capsule : capsule || cover
-}
-
-function game(row, fullSize) {
     var id = integer(row.id)
     var tags = Array.isArray(row.tags) ? row.tags : []
     var names = []
@@ -39,12 +35,18 @@ function game(row, fullSize) {
             names.push(name)
     }
     return { id: id, name: stringValue(row.name) || stringValue(row.name_original) || qsTr("Game #%1").arg(id),
-             image: artwork(row, fullSize), tags: names, genre: names.join(", "), count: integer(row.fh_count),
+             image: banner || capsule, fallbackImage: banner && banner !== capsule ? capsule : "",
+             tags: names, genre: names.join(", "), count: integer(row.fh_count),
              description: stringValue(row.description) }
 }
 
 function pcRating(value) {
     return typeof value === "number" && value >= 0 && value <= 5 ? value : null
+}
+
+function pcTitle(name, merchant) {
+    var label = stringValue(merchant)
+    return label ? name + " · " + label : name
 }
 
 function pc(row, gameId) {
@@ -61,6 +63,7 @@ function pc(row, gameId) {
         }
     }
     return { id: id, name: stringValue(row.name) || qsTr("PC #%1").arg(id), status: stringValue(row.status_text),
+             merchant: stringValue(row.merchant),
              resolution: stringValue(row.resolution_text), virtualDisplay: row.virtual_display === true,
              microphone: typeof row.microphone === "boolean" && typeof row.streaming_microphone === "boolean" ?
                          row.microphone && row.streaming_microphone : null,
@@ -89,7 +92,7 @@ function launcherIcon(launcher) {
 
 function installedGame(row) {
     var id = integer(row.game_id)
-    return { id: id, name: stringValue(row.name) || qsTr("Game #%1").arg(id), image: artwork(row, false),
+    return { id: id, name: stringValue(row.name) || qsTr("Game #%1").arg(id), image: httpsImage(row.url_capsule_image) || httpsImage(row.url_image),
              launcher: stringValue(row.launcher_type) }
 }
 
@@ -117,7 +120,7 @@ function normalize(kind, body, options, path, page) {
                  ping: integer(host.ping), games: integer(host.game_count) }
     }
     if (kind === "game" || kind === "library") {
-        var detail = kind === "game" ? game(body.game, true) : pc(body.pc)
+        var detail = kind === "game" ? game(body.game) : pc(body.pc)
         if (detail.id !== options.id)
             throw new Error("Unexpected detail ID")
         if (kind === "game") return detail
@@ -169,7 +172,7 @@ function requestPath(kind, options, page) {
         return "pc?page=" + page + "&per-page=" + size + nameFilter +
                (id ? "&gameId=" + id : "") + (regionId ? "&region=" + regionId : "") +
                (options.sortById ? "&sort=id" : "") +
-               "&fields=id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware" +
+               "&fields=id,name,merchant,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware" +
                ",resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled" +
                (id ? ",games.game_id,games.launcher_type&expand=games" : "")
     }

@@ -66,6 +66,8 @@ private slots:
         QCOMPARE(query.queryItemValue("per-page"), "100");
         auto pc = row(9);
         pc["region"] = 2;
+        QVERIFY(query.queryItemValue("fields").split(',').contains("merchant"));
+        pc["merchant"] = " Karahun ";
         pc["region_name"] = " Area ";
         pc["price"] = 1255;
         pc["ping"] = 0;
@@ -85,6 +87,7 @@ private slots:
         f.net.latest->finish(200, page({row(8)}, 2, 2, 2));
         QCOMPARE(f.fav.listState(), "ready");
         const auto item = f.fav.items().first().toMap();
+        QCOMPARE(item["merchant"].toString(), "Karahun");
         QCOMPARE(item["price"].toDouble(), 12.55);
         QCOMPARE(item["ping"].toInt(), 4);
         QCOMPARE(item["hardwareRating"].toDouble(), 3.25);

@@ -354,6 +354,7 @@ private slots:
         f.signIn();
         auto rich = playable();
         auto machine = rich.value("pc").toObject();
+        machine["merchant"] = " Karahun ";
         machine["gpu"] = " Test GPU "; machine["cpu"] = " Test CPU "; machine["region_name"] = " Test region ";
         machine["status_text"] = " Online "; machine["ping"] = 0;
         machine["rating_total"] = 0; machine["rating_hardware"] = 4.5;
@@ -371,6 +372,7 @@ private slots:
         QVERIFY(f.terms.pcInfo().value("microphone").toBool());
         QCOMPARE(f.terms.pcInfo().value("ram").toInt(), 32);
         QCOMPARE(f.terms.pcInfo().value("freeInstall"), QVariant(false));
+        QCOMPARE(f.terms.pcInfo().value("merchant").toString(), QString("Karahun"));
         QCOMPARE(f.terms.pcInfo().value("gpu").toString(), QString("Test GPU"));
         QCOMPARE(f.terms.pcInfo().value("cpu").toString(), QString("Test CPU"));
         QCOMPARE(f.terms.pcInfo().value("region").toString(), QString("Test region"));

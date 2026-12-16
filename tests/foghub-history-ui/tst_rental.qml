@@ -107,6 +107,19 @@ Item {
             var terms = browser.currentItem
             return {page: terms, library: library, opener: button, search: search, quote: control(terms, "quoteStub")}
         }
+        function test_merchant_data() { return test_mic_data() }
+        function test_merchant(data) {
+            var route = openTerms(data.width, 23)
+            var title = control(route.page, "rentalPcName")
+            route.page.pc = Object.assign({}, publicPc, {merchant:"Karahun"})
+            compare(title.text, "Library PC · Karahun")
+            route.quote.pcInfo = {merchant:"New merchant"}
+            route.quote.respond("ready", "10623X8", 3200, 16000, 300, 0)
+            compare(title.text, "10623X8 · New merchant")
+            verify(control(title, "pcMerchant").font.pixelSize < title.nameSize)
+            compare(route.page.machineName, "10623X8")
+            verify(!title.truncated)
+        }
         function test_mic_data() {
             return [{tag:"wide", width:900, mouse:true}, {tag:"narrow", width:360, mouse:false}]
         }

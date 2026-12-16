@@ -31,7 +31,7 @@ QVariantMap computer(const QJsonObject& pc, int gameId)
     const int region = nonnegative(pc.value("region"));
     QVariant price = number(pc.value("price"), 9007199254740991.0, true);
     if (!price.isNull()) price = price.toDouble() / 100;
-    QVariantMap result{{"id", id}, {"name", text("name")}, {"status", text("status_text")},
+    QVariantMap result{{"id", id}, {"name", text("name")}, {"merchant", text("merchant")}, {"status", text("status_text")},
             {"statusCode", number(pc.value("status"), (std::numeric_limits<int>::max)(), true)},
             {"regionId", region > 0 ? QVariant(region) : QVariant::fromValue(nullptr)},
             {"region", text("region_name")}, {"gpu", text("gpu")}, {"cpu", text("cpu")},
@@ -167,7 +167,7 @@ void FogHubFavorites::scanPage()
     query.addQueryItem("mode", "4");
     query.addQueryItem("page", QString::number(m_Scan.page));
     query.addQueryItem("per-page", "100");
-    QString fields = QStringLiteral("id,name,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware,"
+    QString fields = QStringLiteral("id,name,merchant,status,status_text,price,region,region_name,gpu,cpu,ping,rating_total,rating_hardware,"
                                     "resolution_text,virtual_display,microphone,streaming_microphone,booking.enabled");
     if (m_Game) {
         query.addQueryItem("gameId", QString::number(m_Game));

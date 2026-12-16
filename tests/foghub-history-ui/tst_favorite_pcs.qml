@@ -139,6 +139,22 @@ Item {
             keyClick(Qt.Key_Escape)
             tryCompare(browser,"busy",false)
         }
+        function test_merchant_data() {
+            return dimensions().concat([{tag:"small-table", width:1088, mouse:false}])
+        }
+        function test_merchant(data) {
+            publicPcs[0].name = "10623X8"
+            publicPcs[0].merchant = "Karahun"
+            var page = openPage(data, data.mouse ? 0 : 95)
+            var key = page.tableLayout ? "tablePcTitle" : "compactPcTitle"
+            var title = at(at(page, "pcsRow1"), key)
+            compare(title.text, "10623X8 · Karahun")
+            var merchant = at(title, "pcMerchant")
+            verify(merchant.font.pixelSize < title.nameSize && !merchant.font.bold)
+            verify(!title.truncated)
+            compare(at(at(page, "pcsRow2"), key).text, "Fog PC 2")
+            compare(page.matchingComputers[0].name, "10623X8")
+        }
         function test_featureSlots_data() { return dimensions() }
         function test_featureSlots(data) {
             publicPcs[0].resolution = "FHD|2K|4K"

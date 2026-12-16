@@ -50,7 +50,12 @@ QNetworkRequest apiRequest(const QUrl& url)
 void startTimeout(QNetworkReply* reply)
 {
     QTimer::singleShot(20000, reply, [reply]() {
-        if (!reply->isFinished()) reply->abort();
+        if (!reply->isFinished()) {
+#ifdef FOGHUB_REPORTS
+            reply->setProperty("fogHubTimedOut", true);
+#endif
+            reply->abort();
+        }
     });
 }
 

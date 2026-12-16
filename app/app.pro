@@ -634,3 +634,11 @@ win32:contains(QT_ARCH, x86_64):!isEmpty(FOGHUB_SDK) {
     QMAKE_TARGET_DESCRIPTION = Foghub Cloud Play
 }
 DEFINES += VERSION_STR=\\\"$$VERSION\\\"
+
+# Only the versioned FogHub distribution channels. Local Release builds stay offline.
+CONFIG(release, debug|release) {
+    contains(DEFINES, FOGHUB_UPDATER)|contains(DEFINES, FOGHUB_APPIMAGE_UPDATER) {
+        include(../third_party/sentry-native/sentry.pri)
+        SOURCES += backend/foghubreport.cpp
+    }
+}

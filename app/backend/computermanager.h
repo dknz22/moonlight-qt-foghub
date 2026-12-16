@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nvcomputer.h"
+#include "foghubreport.h"
 #include "settings/streamingpreferences.h"
 #include "settings/compatfetcher.h"
 
@@ -251,6 +252,10 @@ signals:
     void computerStateChanged(NvComputer* computer);
 
     void pairingCompleted(NvComputer* computer, QString error);
+#ifdef FOGHUB_REPORTS
+    void pairingDiagnostic(NvComputer* computer, FogReport::Failure failure);
+    void discoveryDiagnostic(NvAddress address, FogReport::Failure failure);
+#endif
 
     void computerAddCompleted(QVariant success, QVariant detectedPortBlocking);
 

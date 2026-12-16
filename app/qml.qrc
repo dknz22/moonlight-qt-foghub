@@ -45,6 +45,7 @@
         <file>gui/FogHubTabs.qml</file>
         <file>gui/FogHubTabBar.qml</file>
         <file>gui/FogHubPcColumns.qml</file>
+        <file>gui/FogHubPcTitle.qml</file>
         <file>gui/FogHubPcTags.qml</file>
         <file>gui/FogHubRentalFeatures.qml</file>
         <file>gui/FogHubRecentSessions.qml</file>

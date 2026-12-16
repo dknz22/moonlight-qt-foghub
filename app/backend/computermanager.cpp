@@ -602,6 +602,15 @@ signals:
     void pairingCompleted(NvComputer* computer, QString error);
 
 private:
+#ifdef FOGHUB_REPORTS
+    void diagnose(FogReport::Failure failure)
+    {
+        QMetaObject::invokeMethod(m_ComputerManager,
+            [manager = m_ComputerManager, computer = m_Computer, failure] {
+                emit manager->pairingDiagnostic(computer, failure);
+            }, Qt::QueuedConnection);
+    }
+#endif
     void run()
     {
         NvPairingManager pairingManager(m_Computer);
@@ -618,6 +627,9 @@ private:
                    emit pairingCompleted(m_Computer, tr("You cannot pair while a previous session is still running on the host PC. Quit any running games or reboot the host PC, then try pairing again."));
                }
                else {
+#ifdef FOGHUB_REPORTS
+                   diagnose(pairingManager.diagnostic);
+#endif
                    emit pairingCompleted(m_Computer, tr("Pairing failed. Please try again."));
                }
                break;
@@ -632,8 +644,14 @@ private:
                break;
            }
         } catch (const GfeHttpResponseException& e) {
+#ifdef FOGHUB_REPORTS
+            diagnose(pairingManager.diagnostic.reason == FogReport::Reason::Ignore ? e.diagnostic : pairingManager.diagnostic);
+#endif
             emit pairingCompleted(m_Computer, tr("GeForce Experience returned error: %1").arg(e.toQString()));
         } catch (const QtNetworkReplyException& e) {
+#ifdef FOGHUB_REPORTS
+            diagnose(pairingManager.diagnostic.reason == FogReport::Reason::Ignore ? e.diagnostic : pairingManager.diagnostic);
+#endif
             emit pairingCompleted(m_Computer, e.toQString());
         }
     }
@@ -815,6 +833,17 @@ private:
             return serverInfo;
         } catch (...) {
             if (!m_Mdns) {
+#ifdef FOGHUB_REPORTS
+                FogReport::Failure failure;
+                try { throw; }
+                catch (const QtNetworkReplyException& e) { failure = e.diagnostic; }
+                catch (const GfeHttpResponseException& e) { failure = e.diagnostic; }
+                catch (...) {}
+                QMetaObject::invokeMethod(m_ComputerManager,
+                    [manager = m_ComputerManager, address = m_Address, failure] {
+                        emit manager->discoveryDiagnostic(address, failure);
+                    }, Qt::QueuedConnection);
+#endif
                 unsigned int portTestResult;
 
                 if (m_ComputerManager->m_Prefs->detectNetworkBlocking) {

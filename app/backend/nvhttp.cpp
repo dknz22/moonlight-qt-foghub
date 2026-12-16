@@ -584,6 +584,13 @@ NvHTTP::openConnection(QUrl baseUrl,
             // This will trigger falling back to HTTP for the serverinfo query
             // then pairing again to get the updated certificate.
             GfeHttpResponseException exception(401, "Server certificate mismatch");
+#ifdef FOGHUB_REPORTS
+            exception.diagnostic = FogReport::Failure::network(reply->error(), reply->errorString(),
+                                                               FogReport::Failure::Exception);
+            if (!reply->sslConfiguration().peerCertificate().isNull() &&
+                    reply->sslConfiguration().peerCertificate() != m_ServerCert)
+                exception.diagnostic.reason = FogReport::Reason::Certificate;
+#endif
             delete reply;
             throw exception;
         }

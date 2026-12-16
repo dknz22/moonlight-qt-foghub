@@ -1,4 +1,5 @@
 #include "foghubrentalterms.h"
+#include "foghubreport.h"
 #include "foghubpcfeatures.h"
 
 #include <QCryptographicHash>
@@ -133,7 +134,8 @@ int sessionGame(const QJsonObject& row)
 QVariantMap pcInfoFrom(const QJsonObject& pc)
 {
     auto info = fogHubPcFeatures(pc);
-    for (const auto& pair : {qMakePair("region_name", "region"), qMakePair("gpu", "gpu"),
+    for (const auto& pair : {qMakePair("merchant", "merchant"), qMakePair("region_name", "region"),
+                             qMakePair("gpu", "gpu"),
                              qMakePair("cpu", "cpu"), qMakePair("status_text", "statusText")}) {
         const QString value = pc.value(pair.first).toString().trimmed();
         if (!value.isEmpty()) info.insert(pair.second, value);
@@ -642,8 +644,22 @@ void FogHubRentalTerms::complete(QNetworkReply* reply, Step step)
         m_BindingOnly = true;
         read(Step::VerifyAccess);
     }
-    else if (!validTransport) fail(step, success ? QStringLiteral("network") : httpError(status));
-    else receive(step, body);
+    else if (!validTransport) {
+#ifdef FOGHUB_REPORTS
+        if (m_OpenRequested && (step == Step::AccessReport || step == Step::AccessAddress || step == Step::VerifyAccess))
+            FogReport::Failure::access(status, reply->property("fogHubTimedOut").toBool() ?
+                QNetworkReply::TimeoutError : reply->error(), reply->errorString()).send(FogReport::Stage::Access);
+#endif
+        fail(step, success ? QStringLiteral("network") : httpError(status));
+    }
+    else {
+#ifdef FOGHUB_REPORTS
+        if (m_OpenRequested && body.isEmpty() &&
+                (step == Step::AccessReport || step == Step::AccessAddress || step == Step::VerifyAccess))
+            FogReport::Failure(FogReport::Reason::Malformed, status).send(FogReport::Stage::Access);
+#endif
+        receive(step, body);
+    }
     emit changed();
 }
 

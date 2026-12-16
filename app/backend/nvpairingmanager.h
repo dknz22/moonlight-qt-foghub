@@ -21,6 +21,11 @@ public:
 
     ~NvPairingManager();
 
+#ifdef FOGHUB_REPORTS
+    // Preserve the first failure if the subsequent unpair request also fails.
+    FogReport::Failure diagnostic;
+#endif
+
     PairState
     pair(QString appVersion, QString pin, QSslCertificate& serverCert);
 

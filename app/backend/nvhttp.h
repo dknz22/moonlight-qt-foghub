@@ -1,6 +1,7 @@
 #pragma once
 
 #include "identitymanager.h"
+#include "foghubreport.h"
 #include "nvapp.h"
 #include "nvaddress.h"
 
@@ -35,7 +36,13 @@ Q_DECLARE_TYPEINFO(NvDisplayMode, Q_PRIMITIVE_TYPE);
 class GfeHttpResponseException : public std::exception
 {
 public:
+#ifdef FOGHUB_REPORTS
+    FogReport::Failure diagnostic;
+#endif
     GfeHttpResponseException(int statusCode, QString message) :
+#ifdef FOGHUB_REPORTS
+        diagnostic(FogReport::Failure::host(statusCode, message)),
+#endif
         m_StatusCode(statusCode),
         m_StatusMessage(message.toUtf8())
     {
@@ -70,7 +77,13 @@ private:
 class QtNetworkReplyException : public std::exception
 {
 public:
+#ifdef FOGHUB_REPORTS
+    FogReport::Failure diagnostic;
+#endif
     QtNetworkReplyException(QNetworkReply::NetworkError error, QString errorText) :
+#ifdef FOGHUB_REPORTS
+        diagnostic(FogReport::Failure::network(error, errorText, FogReport::Failure::Exception)),
+#endif
         m_Error(error),
         m_ErrorText(errorText.toUtf8())
     {

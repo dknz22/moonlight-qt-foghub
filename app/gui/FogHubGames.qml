@@ -184,7 +184,9 @@ FogHubPage {
             Layout.fillHeight: true
             columns: page.width < 640 ? Math.max(1, Math.floor((width + 12) / 158))
                                       : Math.max(3, Math.floor((width + 12) / 240))
-            cellHeight: Math.round((cellWidth - 12) * 9 / 16) + 99
+            // Match the catalog's 460 × 215 banners and reserve the same caption area in every row.
+            readonly property int bannerHeight: Math.round((cellWidth - 12) * 215 / 460)
+            cellHeight: bannerHeight + 99
             upTarget: chips.count > page.mode ? chips.itemAt(page.mode) : null
             model: catalog.rows
             busy: catalog.busy || (searchDelay.running && !page.shortQuery)
@@ -219,7 +221,9 @@ FogHubPage {
                     FogHubArt {
                         id: cover
                         width: parent.width
-                        height: Math.round(width * 9 / 16)
+                        height: grid.bannerHeight
+                        fillMode: Image.PreserveAspectFit
+                        fallbackUrl: record.fallbackImage || ""
                         artworkUrl: record.image || ""
                     }
                     Text {
