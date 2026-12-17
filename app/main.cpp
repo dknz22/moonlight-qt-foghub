@@ -66,6 +66,9 @@
 #include "backend/autoupdatechecker.h"
 #include "backend/computermanager.h"
 #include "backend/foghubaccount.h"
+#ifdef Q_OS_WIN
+#include "backend/foghubbalancealert.h"
+#endif
 #include "backend/foghubaccessform.h"
 #include "backend/foghubpreferences.h"
 #include "backend/foghubfavorites.h"
@@ -990,6 +993,9 @@ int main(int argc, char *argv[])
                                             [](QQmlEngine*, QJSEngine*) -> QObject* {
         auto* account = new FogHubAccount;
         FogHubFavorites::attach(account);
+#ifdef Q_OS_WIN
+        FogHubBalanceMonitor::attach(account);
+#endif
         return account;
     });
     qmlRegisterType<FogHubHistory>("FogHubHistory", 1, 0, "FogHubHistory");

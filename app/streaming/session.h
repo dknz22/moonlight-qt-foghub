@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QMap>
+#ifdef Q_OS_WIN
+#include "backend/foghubbalancealert.h"
+#endif
 #include "backend/foghubreport.h"
 #include <QSemaphore>
 #include <QQuickWindow>
@@ -120,6 +123,10 @@ public:
     {
         return s_ActiveSession;
     }
+
+#ifdef Q_OS_WIN
+    FogHubBalanceMonitor balanceMonitor;
+#endif
 
     Overlay::OverlayManager& getOverlayManager()
     {

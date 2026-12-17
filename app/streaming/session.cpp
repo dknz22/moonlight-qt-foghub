@@ -1863,6 +1863,13 @@ void Session::start()
 
     // We're now active
     s_ActiveSession = this;
+#ifdef Q_OS_WIN
+    {
+        QReadLocker lock(&m_Computer->lock);
+        balanceMonitor.prepare(m_Computer->uuid, m_Computer->serverCert);
+    }
+    if (balanceMonitor.enabled()) m_OverlayManager.prepareBalanceCards(balanceMonitor.visible);
+#endif
 
     // Initialize the gamepad code with our preferences
     // NB: m_InputHandler must be initialize before starting the connection.
@@ -2064,6 +2071,10 @@ void Session::exec()
     // unless it comes from the connection termination callback where
     // (m_UnexpectedTermination is set back to true).
     m_UnexpectedTermination = false;
+
+#ifdef Q_OS_WIN
+    balanceMonitor.begin();
+#endif
 
     // Start rich presence to indicate we're in game
     RichPresenceManager presence(*m_Preferences, m_App.name);
@@ -2442,6 +2453,10 @@ DispatchDeferredCleanup:
     // interfere with SDLGamepadKeyNavigation.
     delete m_InputHandler;
     m_InputHandler = nullptr;
+
+#ifdef Q_OS_WIN
+    balanceMonitor.stop();
+#endif
 
     // Destroy the decoder, since this must be done on the main thread
     // NB: This must happen before LiStopConnection() for pull-based

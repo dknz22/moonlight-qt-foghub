@@ -223,6 +223,7 @@ private slots:
         auto receipt = started();
         receipt["with_resume"] = true;
         post->finish(200, receipt);
+        QCOMPARE(QSettings().value("foghub/rentalAttempts/1/8").toMap().value("bonusMinutes").toInt(), 0);
         QCOMPARE(f.terms.sessionId(), qint64(42));
         QCOMPARE(f.terms.startState(), QString("active"));
         QVERIFY(!f.terms.activeAccessVerified());
@@ -578,6 +579,11 @@ private slots:
         QCOMPARE(post, f.network.latest);
         QVERIFY(post->request().attribute(QNetworkRequest::DoNotBufferUploadDataAttribute).toBool());
         post->finish(200, started());
+        const auto record = QSettings().value("foghub/rentalAttempts/1/8").toMap();
+        QCOMPARE(record.value("bonusMinutes").toInt(), 15);
+        QCOMPARE(record.value("initialBalance").toInt(), 1777);
+        QCOMPARE(record.value("rate").toInt(), 2500);
+        QCOMPARE(record.value("session").toInt(), 42);
         QCOMPARE(f.terms.startState(), QString("active"));
         QCOMPARE(f.terms.sessionId(), qint64(42));
         QVERIFY(!f.terms.canStart());
@@ -709,7 +715,7 @@ private slots:
         f.start();
         const auto key = QStringLiteral("foghub/rentalAttempts/1/8");
         auto record = QSettings().value(key).toMap();
-        const QStringList expected{"attempt", "closed", "created", "game"};
+        const QStringList expected{"attempt", "bonusMinutes", "closed", "created", "game", "initialBalance", "rate"};
         QCOMPARE(record.keys(), expected);
         auto* post = f.network.latest;
         f.terms.load(9, 3);
@@ -730,6 +736,7 @@ private slots:
         f.network.latest->finish(200, page({session()}));
         QCOMPARE(reopened.startState(), QString("active"));
         QCOMPARE(reopened.sessionId(), qint64(42));
+        QCOMPARE(QSettings().value(key).toMap().value("bonusMinutes").toInt(), 15);
         f.network.latest->finish(200, started());
         f.network.latest->finish(200, playable());
         reopened.checkStartStatus();

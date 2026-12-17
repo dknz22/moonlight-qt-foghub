@@ -4076,4 +4076,15 @@
         <translation>Игра тоже получит нажатия. Выберите свободные клавиши.</translation>
     </message>
 </context>
+<context>
+    <name>FogHubBalanceAlert</name>
+    <message>
+        <source>Low balance</source>
+        <translation>Баланс на исходе</translation>
+    </message>
+    <message>
+        <source>≈ %1 min</source>
+        <translation>≈ %1 мин</translation>
+    </message>
+</context>
 </TS>

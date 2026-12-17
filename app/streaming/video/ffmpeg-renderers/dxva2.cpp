@@ -611,7 +611,7 @@ void DXVA2Renderer::notifyOverlayUpdated(Overlay::OverlayType type)
 
     SDL_Surface* newSurface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
     bool overlayEnabled = Session::get()->getOverlayManager().isOverlayEnabled(type);
-    if (newSurface == nullptr && overlayEnabled) {
+    if (!newSurface && (overlayEnabled || type >= Overlay::BalanceWarning)) {
         // The overlay is enabled and there is no new surface. Leave the old texture alone.
         return;
     }
@@ -621,8 +621,8 @@ void DXVA2Renderer::notifyOverlayUpdated(Overlay::OverlayType type)
     ComPtr<IDirect3DVertexBuffer9> oldVertexBuffer = std::move(m_OverlayVertexBuffers[type]);
     SDL_AtomicUnlock(&m_OverlayLock);
 
-    // If the overlay is disabled, we're done
-    if (!overlayEnabled) {
+    // Balance cards stay resident even while hidden.
+    if (!overlayEnabled && type < Overlay::BalanceWarning) {
         SDL_FreeSurface(newSurface);
         return;
     }
@@ -677,6 +677,10 @@ void DXVA2Renderer::notifyOverlayUpdated(Overlay::OverlayType type)
 
     renderRect.w = newSurface->w;
     renderRect.h = newSurface->h;
+    if (type >= Overlay::BalanceWarning) {
+        const auto rect = FogHub::balanceRect(m_DisplayWidth, m_DisplayHeight);
+        renderRect = {float(rect.x()), float(rect.y()), float(rect.width()), float(rect.height())};
+    }
 
     // The surface is no longer required
     SDL_FreeSurface(newSurface);

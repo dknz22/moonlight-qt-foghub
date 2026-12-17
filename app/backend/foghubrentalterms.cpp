@@ -752,7 +752,8 @@ void FogHubRentalTerms::receive(Step step, const QJsonObject& body)
         const QString attempt = QUuid::createUuid().toString();
         m_CreatedAt = QDateTime::currentMSecsSinceEpoch();
         const QVariantMap guard{{"attempt", attempt}, {"game", m_Game}, {"closed", m_ClosedBefore},
-                                {"created", m_CreatedAt}};
+                                {"created", m_CreatedAt}, {"rate", m_Price}, {"initialBalance", m_Balance},
+                                {"bonusMinutes", useBonus() ? qMax(0, m_Bonus) : 0}};
         if (!replaceGuard(guardKey(), {}, guard)) {
             m_Pin.clear();
             const auto record = QSettings().value(guardKey());
@@ -787,9 +788,12 @@ void FogHubRentalTerms::activate(qint64 id)
     m_StartError.clear();
     if (!m_StartedHere) clearQuote();
     if (!m_Attempt.isEmpty()) {
-        replaceGuard(guardKey(), m_Attempt, {{"attempt", m_Attempt}, {"game", m_Game}, {"resume", m_ResumedSession},
-                                            {"closed", m_ClosedBefore}, {"created", m_CreatedAt}, {"session", id},
-                                            {"resumeAfter", m_ResumeAfter}});
+        // Preserve the original tariff and selected bonus across reconnects.
+        auto record = QSettings().value(guardKey()).toMap();
+        record.insert("resume", m_ResumedSession);
+        record.insert("session", id);
+        record.insert("resumeAfter", m_ResumeAfter);
+        replaceGuard(guardKey(), m_Attempt, record);
     }
     if (m_StartedHere && m_ResumedSession) {
         // The fresh quote and exact receipt already identify this rental. The

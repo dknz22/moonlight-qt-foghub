@@ -1,5 +1,9 @@
 QT += core quick network quickcontrols2 svg
 win32: QT += widgets
+win32 {
+    SOURCES += backend/foghubbalancealert.cpp backend/foghubbalancemonitor.cpp
+    HEADERS += backend/foghubbalancealert.h
+}
 CONFIG += c++17
 
 unix:!macx {

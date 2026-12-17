@@ -1076,6 +1076,11 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
             m_Overlays[i].hasOverlay = true;
         }
 
+#ifdef Q_OS_WIN
+        // Keep both cards resident while hidden.
+        if (i >= Overlay::BalanceWarning &&
+            !Session::get()->getOverlayManager().isOverlayEnabled((Overlay::OverlayType)i)) continue;
+#endif
         // If we have an overlay but it's been disabled, free the overlay texture
         if (m_Overlays[i].hasOverlay && !Session::get()->getOverlayManager().isOverlayEnabled((Overlay::OverlayType)i)) {
             texturesToDestroy.push_back(m_Overlays[i].overlay.tex);
@@ -1100,6 +1105,12 @@ void PlVkRenderer::renderFrame(AVFrame *frame)
             overlayParts[i].dst.x1 = overlayParts[i].dst.x0 + overlayParts[i].src.x1;
             overlayParts[i].dst.y1 = overlayParts[i].dst.y0 + overlayParts[i].src.y1;
 
+#ifdef Q_OS_WIN
+            if (i >= Overlay::BalanceWarning) {
+                const auto rect = FogHub::balanceRect(int(targetFrame.crop.x1), int(targetFrame.crop.y1));
+                overlayParts[i].dst = {float(rect.x()), float(rect.y()), float(rect.right()+1), float(rect.bottom()+1)};
+            }
+#endif
             m_Overlays[i].overlay.parts = &overlayParts[i];
             m_Overlays[i].overlay.num_parts = 1;
 

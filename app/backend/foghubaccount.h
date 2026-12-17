@@ -63,6 +63,7 @@ private:
     friend class FogHubHistory;
     friend class FogHubWallet;
     friend class FogHubRentalTerms;
+    friend class FogHubBalanceMonitor;
     friend class FogHubEndAttempt;
     friend class FogHubReviewEditor;
     friend class FogHubFavorites;

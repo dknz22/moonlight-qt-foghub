@@ -54,6 +54,11 @@ OverlayManager::~OverlayManager()
 
 bool OverlayManager::isOverlayEnabled(OverlayType type)
 {
+#ifdef Q_OS_WIN
+    if (type >= BalanceWarning)
+        return m_Balance && m_Balance->load(std::memory_order_relaxed) ==
+               (type == BalanceWarning ? FogHub::Alert::Warning : FogHub::Alert::Critical);
+#endif
     return m_Overlays[type].enabled;
 }
 
@@ -115,10 +120,33 @@ SDL_Color OverlayManager::getOverlayColor(OverlayType type)
     return m_Overlays[type].color;
 }
 
+#ifdef Q_OS_WIN
+void OverlayManager::prepareBalanceCards(const std::atomic<FogHub::Alert>& visible)
+{
+    m_Cards[0] = FogHub::balanceCard(FogHub::Alert::Warning);
+    m_Cards[1] = FogHub::balanceCard(FogHub::Alert::Critical);
+    m_Balance = &visible;
+}
+#endif
+
 void OverlayManager::setOverlayRenderer(IOverlayRenderer* renderer)
 {
     QWriteLocker lock(&m_OverlayRendererLock);
     m_Renderer = renderer;
+#ifdef Q_OS_WIN
+    // Upload once when attaching a renderer, before its render thread starts.
+    if (!renderer || !m_Balance) return;
+    for (auto type : {BalanceWarning, BalanceCritical}) {
+        const auto& image = m_Cards[type - BalanceWarning];
+        auto* surface = SDL_CreateRGBSurfaceWithFormat(0, image.width(), image.height(), 32, SDL_PIXELFORMAT_ARGB8888);
+        if (!surface) continue;
+        for (int y = 0; y < image.height(); ++y)
+            memcpy(static_cast<char*>(surface->pixels) + y * surface->pitch, image.constScanLine(y), image.width() * 4);
+        auto* old = static_cast<SDL_Surface*>(SDL_AtomicSetPtr((void**)&m_Overlays[type].surface, surface));
+        SDL_FreeSurface(old);
+        renderer->notifyOverlayUpdated(type);
+    }
+#endif
 }
 
 void OverlayManager::notifyOverlayUpdated(OverlayType type)

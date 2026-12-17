@@ -1,6 +1,9 @@
 #pragma once
 
 #include <QByteArray>
+#ifdef Q_OS_WIN
+#include "backend/foghubbalancealert.h"
+#endif
 #include <QReadWriteLock>
 
 #include "SDL_compat.h"
@@ -11,6 +14,10 @@ namespace Overlay {
 enum OverlayType {
     OverlayDebug,
     OverlayStatusUpdate,
+#ifdef Q_OS_WIN
+    BalanceWarning,
+    BalanceCritical,
+#endif
     OverlayMax
 };
 
@@ -38,6 +45,9 @@ public:
     int getOverlayFontSize(OverlayType type);
     SDL_Surface* getUpdatedOverlaySurface(OverlayType type);
 
+#ifdef Q_OS_WIN
+    void prepareBalanceCards(const std::atomic<FogHub::Alert>& visible);
+#endif
     void setOverlayRenderer(IOverlayRenderer* renderer);
 
 private:
@@ -54,6 +64,10 @@ private:
         SDL_Surface* surface;
     } m_Overlays[OverlayMax];
     IOverlayRenderer* m_Renderer;
+#ifdef Q_OS_WIN
+    const std::atomic<FogHub::Alert>* m_Balance = nullptr;
+    QImage m_Cards[2];
+#endif
     QByteArray m_FontData;
     QReadWriteLock m_OverlayRendererLock;
 };

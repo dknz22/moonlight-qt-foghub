@@ -1107,7 +1107,7 @@ void D3D11VARenderer::notifyOverlayUpdated(Overlay::OverlayType type)
 
     SDL_Surface* newSurface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
     bool overlayEnabled = Session::get()->getOverlayManager().isOverlayEnabled(type);
-    if (newSurface == nullptr && overlayEnabled) {
+    if (!newSurface && (overlayEnabled || type >= Overlay::BalanceWarning)) {
         // The overlay is enabled and there is no new surface. Leave the old texture alone.
         return;
     }
@@ -1118,8 +1118,8 @@ void D3D11VARenderer::notifyOverlayUpdated(Overlay::OverlayType type)
     ComPtr<ID3D11ShaderResourceView> oldTextureResourceView = std::move(m_OverlayTextureResourceViews[type]);
     SDL_AtomicUnlock(&m_OverlayLock);
 
-    // If the overlay is disabled, we're done
-    if (!overlayEnabled) {
+    // Balance cards stay resident even while hidden.
+    if (!overlayEnabled && type < Overlay::BalanceWarning) {
         SDL_FreeSurface(newSurface);
         return;
     }
@@ -1197,6 +1197,13 @@ bool D3D11VARenderer::createOverlayVertexBuffer(Overlay::OverlayType type, int w
         renderRect.y = m_DisplayHeight - height;
     }
 
+    else if (type >= Overlay::BalanceWarning) {
+        const auto rect = FogHub::balanceRect(m_DisplayWidth, m_DisplayHeight);
+        width = rect.width();
+        height = rect.height();
+        renderRect.x = rect.x();
+        renderRect.y = m_DisplayHeight - height - rect.y();
+    }
     renderRect.w = width;
     renderRect.h = height;
 

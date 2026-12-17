@@ -227,6 +227,21 @@ bool SdlRenderer::initialize(PDECODER_PARAMETERS params)
     return true;
 }
 
+#ifdef Q_OS_WIN
+void SdlRenderer::notifyOverlayUpdated(Overlay::OverlayType type)
+{
+    // Static cards are delivered only at renderer attachment.
+    if (type < Overlay::BalanceWarning) return;
+    auto* surface = Session::get()->getOverlayManager().getUpdatedOverlaySurface(type);
+    if (!surface) return;
+    if (m_OverlayTextures[type]) SDL_DestroyTexture(m_OverlayTextures[type]);
+    m_OverlayTextures[type] = SDL_CreateTextureFromSurface(m_Renderer, surface);
+    SDL_FreeSurface(surface);
+    if (m_OverlayTextures[type])
+        SDL_SetTextureScaleMode(m_OverlayTextures[type], SDL_ScaleModeLinear);
+}
+#endif
+
 void SdlRenderer::renderOverlay(Overlay::OverlayType type)
 {
     if (Session::get()->getOverlayManager().isOverlayEnabled(type)) {
@@ -266,6 +281,14 @@ void SdlRenderer::renderOverlay(Overlay::OverlayType type)
 
         // If we have an overlay texture, render it too
         if (m_OverlayTextures[type] != nullptr) {
+#ifdef Q_OS_WIN
+            if (type >= Overlay::BalanceWarning) {
+                SDL_Rect viewport;
+                SDL_RenderGetViewport(m_Renderer, &viewport);
+                const auto rect = FogHub::balanceRect(viewport.w, viewport.h);
+                m_OverlayRects[type] = {rect.x(), rect.y(), rect.width(), rect.height()};
+            }
+#endif
             SDL_RenderCopy(m_Renderer, m_OverlayTextures[type], nullptr, &m_OverlayRects[type]);
         }
     }
