@@ -29,6 +29,7 @@ jobs:
           echo "ci_version=${CI_VERSION}" >> "${GITHUB_OUTPUT}"
 
   build-appimage:
+    if: vars.FOGHUB_BUILD_APPIMAGE == 'true'
     needs: setup
     uses: ./.github/workflows/build-appimage.yml
     with:
@@ -40,8 +41,11 @@ jobs:
     with:
       ci_version: ${{ needs.setup.outputs.ci_version }}
 
-  build-windows-macos:
+  build-windows:
     needs: setup
-    uses: ./.github/workflows/build-win-mac.yml
+    uses: ./.github/workflows/build-windows.yml
     with:
       ci_version: ${{ needs.setup.outputs.ci_version }}
+
+  build-macos:
+    uses: ./.github/workflows/build-macos.yml

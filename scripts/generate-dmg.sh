@@ -32,7 +32,7 @@ fi
 [ "$SIGNING_IDENTITY" == "" ] || git diff-index --quiet HEAD -- || fail "Signed release builds must not have unstaged changes!"
 
 echo Updating dependencies
-python3 $SOURCE_ROOT/setup-deps.py
+python3 "$SOURCE_ROOT/setup-deps.py" || fail "Dependency setup failed!"
 
 echo Cleaning output directories
 rm -rf $BUILD_FOLDER
@@ -74,6 +74,9 @@ find $BUILD_FOLDER/app/Moonlight.app/ -name '*.dSYM' | xargs rm -rf
 if [ "$SIGNING_IDENTITY" != "" ]; then
   echo Signing app bundle
   codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" $BUILD_FOLDER/app/Moonlight.app || fail "Signing failed!"
+else
+  # Seal the deployed frameworks and QML plugins even without a Developer ID.
+  codesign --force --deep --sign - "$BUILD_FOLDER/app/Moonlight.app" || fail "Ad hoc signing failed!"
 fi
 
 echo Creating DMG
