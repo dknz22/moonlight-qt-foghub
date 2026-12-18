@@ -32,12 +32,20 @@ fi
 [ "$SIGNING_IDENTITY" == "" ] || git diff-index --quiet HEAD -- || fail "Signed release builds must not have unstaged changes!"
 
 echo Updating dependencies
-python3 "$SOURCE_ROOT/setup-deps.py" || fail "Dependency setup failed!"
+QMAKE_ARGS=()
+if [ "$FOGHUB_MACOS_LEGACY" == "1" ]; then
+  # The stock v22 binaries require Ventura. CI builds the same sources for Monterey.
+  [ -f "$SOURCE_ROOT/libs/mac/lib/libSDL3.dylib" ] || fail "Missing Monterey libraries"
+  export MACOSX_DEPLOYMENT_TARGET=12.0
+  QMAKE_ARGS+=("QMAKE_MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET")
+else
+  python3 "$SOURCE_ROOT/setup-deps.py" || fail "Dependency setup failed!"
+fi
 
 echo Cleaning output directories
 rm -rf $BUILD_FOLDER
 rm -rf $INSTALLER_FOLDER
-mkdir $BUILD_ROOT
+mkdir -p "$BUILD_ROOT"
 mkdir $BUILD_FOLDER
 mkdir $INSTALLER_FOLDER
 
@@ -48,7 +56,7 @@ export LDFLAGS=-flto=thin
 
 echo Configuring the project
 pushd $BUILD_FOLDER
-qmake $SOURCE_ROOT/moonlight-qt.pro QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" || fail "Qmake failed!"
+qmake "$SOURCE_ROOT/moonlight-qt.pro" QMAKE_APPLE_DEVICE_ARCHS="x86_64 arm64" "${QMAKE_ARGS[@]}" || fail "Qmake failed!"
 popd
 
 echo Compiling Moonlight in $BUILD_CONFIG configuration
@@ -63,6 +71,9 @@ cp -R Moonlight-$VERSION.dsym $INSTALLER_FOLDER || fail "dSYM copy failed!"
 popd
 
 echo Creating app bundle
+if [ "$FOGHUB_MACOS_LEGACY" == "1" ]; then
+  plutil -replace LSMinimumSystemVersion -string 12.0.0 "$BUILD_FOLDER/app/Moonlight.app/Contents/Info.plist" || fail "Could not set Monterey minimum"
+fi
 EXTRA_ARGS=
 if [ "$BUILD_CONFIG" == "Debug" ]; then EXTRA_ARGS="$EXTRA_ARGS -use-debug-libs"; fi
 echo Extra deployment arguments: $EXTRA_ARGS

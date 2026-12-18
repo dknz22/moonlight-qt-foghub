@@ -12,7 +12,21 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    name: macOS ${{ matrix.variant }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: universal
+            runner: macos-26
+            qt: '6.11.3'
+          - variant: legacy
+            runner: macos-15
+            qt: '6.7.3'
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.variant == 'legacy' }}
+    env:
+      VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,19 +42,49 @@ jobs:
             printf '%s\n' "$RELEASE_VERSION" > app/version.txt
           fi
           echo "CI_VERSION=${RELEASE_VERSION:-${GITHUB_SHA:0:6}}" >> "$GITHUB_ENV"
+      - name: Restore Monterey libraries
+        if: matrix.variant == 'legacy'
+        id: libraries
+        uses: actions/cache@v4
+        with:
+          path: libs/mac
+          key: macos-12-v22-${{ hashFiles('scripts/build-macos-legacy-deps.sh', 'setup-deps.py', '.github/workflows/build-macos.yml') }}
+      - name: Check out Moonlight dependencies v22
+        if: matrix.variant == 'legacy' && steps.libraries.outputs.cache-hit != 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: moonlight-stream/moonlight-qt-deps
+          ref: 3cbcd34a23cd8c19e00a0d062dd77bab71c6dc26
+          path: build/legacy-deps
+          submodules: recursive
+          persist-credentials: false
+      - name: Install Vulkan SDK for Monterey libraries
+        if: matrix.variant == 'legacy' && steps.libraries.outputs.cache-hit != 'true'
+        uses: cgutman/install-vulkan-sdk@a757c2348b114e983e7c61405c511cebbd756e96
+        with:
+          version: 1.4.363.0
+          cache: true
+      - name: Build Monterey libraries
+        if: matrix.variant == 'legacy' && steps.libraries.outputs.cache-hit != 'true'
+        run: |
+          brew install nasm meson pkg-config
+          bash scripts/build-macos-legacy-deps.sh
       - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm install --global create-dmg@8.1.0
       - uses: jurplel/install-qt-action@v4
         with:
-          version: '6.11.3'
+          version: ${{ matrix.qt }}
           cache: true
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
       - name: Build and verify universal DMG
         run: |
+          if [[ "$VARIANT" == legacy ]]; then
+            export FOGHUB_MACOS_LEGACY=1
+          fi
           bash scripts/generate-dmg.sh Release
-          image="FoghubCloudPlay-$CI_VERSION-macos-universal.dmg"
+          image="FoghubCloudPlay-$CI_VERSION-macos-$VARIANT.dmg"
           mv "build/installer-Release/Moonlight-$CI_VERSION.dmg" "$image"
           hdiutil verify "$image"
           mount="$RUNNER_TEMP/foghub-dmg"
@@ -48,15 +92,21 @@ jobs:
           trap 'hdiutil detach "$mount"' EXIT
           lipo "$mount/Moonlight.app/Contents/MacOS/Moonlight" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$mount/Moonlight.app"
+          if [[ "$VARIANT" == legacy ]]; then
+            bash scripts/check-macos-legacy.sh "$mount/Moonlight.app"
+          fi
       - uses: actions/upload-artifact@v6
         with:
-          name: foghub-macos-universal
-          path: FoghubCloudPlay-${{ env.CI_VERSION }}-macos-universal.dmg
+          name: foghub-macos-${{ matrix.variant }}
+          path: FoghubCloudPlay-${{ env.CI_VERSION }}-macos-${{ matrix.variant }}.dmg
           compression-level: 0
           if-no-files-found: error
       - name: Upload symbols
         uses: actions/upload-artifact@v6
         with:
-          name: zDevDbgSyms-macOS-${{ env.CI_VERSION }}
+          name: zDevDbgSyms-macOS-${{ matrix.variant }}-${{ env.CI_VERSION }}
           path: build/installer-Release/*.dsym/*
           if-no-files-found: error
+      - name: Report optional build failure
+        if: failure() && matrix.variant == 'legacy'
+        run: echo "::warning::Monterey build failed. Check the Legacy job before distributing a DMG."

@@ -53,23 +53,27 @@ Remove-Variable key, encrypted
 
 ## Следующая версия
 
-1. Создайте аннотированный тег на проверенном коммите. Например, для версии 1.4.0 выполните `git tag -a v1.4.0 -m "Foghub Cloud Play 1.4.0"`, затем `git push --atomic origin master refs/tags/v1.4.0`. Номер обеих сборок задаёт тег. В файле `app/version.txt` остаётся версия Moonlight.
+1. Создайте аннотированный тег на проверенном коммите. Например, для версии 1.4.0 выполните `git tag -a v1.4.0 -m "Foghub Cloud Play 1.4.0"`, затем `git push --atomic origin master refs/tags/v1.4.0`. Номер всех сборок задаёт тег. В файле `app/version.txt` остаётся версия Moonlight.
 2. Дождитесь окончания [FogHub Windows and macOS release](.github/workflows/foghub-release.yml). Обе платформы собираются из одного тега с зафиксированными подмодулями. Для macOS workflow записывает номер тега в `app/version.txt` только в рабочей копии на runner.
-3. Для тестирования скачайте из черновика релиза `FoghubCloudPlay-Setup.exe` и `FoghubCloudPlay-X.Y.Z-macos-universal.dmg`. Они также лежат в артефактах `foghub-win-x64` и `foghub-macos-universal` в [запуске Actions](https://github.com/dknz22/moonlight-qt-foghub/actions/workflows/foghub-release.yml). Пока идёт проверка, оставьте релиз в черновиках.
+3. Для тестирования скачайте из черновика релиза `FoghubCloudPlay-Setup.exe` и `FoghubCloudPlay-X.Y.Z-macos-universal.dmg`. Они также лежат в артефактах `foghub-win-x64` и `foghub-macos-universal` в [запуске Actions](https://github.com/dknz22/moonlight-qt-foghub/actions/workflows/foghub-release.yml). При успехе задания Legacy в черновике также появится `FoghubCloudPlay-X.Y.Z-macos-legacy.dmg`. Если Legacy завершится с ошибкой, выпуск Windows и Universal продолжится. Пока идёт проверка, оставьте релиз в черновиках.
 4. Проверьте в черновике оба файла, полный пакет `*-win-x64-full.nupkg` и манифест `signed-win-x64.json`. Опубликуйте стабильный релиз как **Latest** с выключенным **Pre-release**. Проверьте скачивание файлов без входа.
 
 Клиент Windows читает подписанный манифест через `releases/latest/download`, а полный пакет берёт из конкретного тега `vX.Y.Z`. Имя канала входит в подпись и имя пакета. [Клиент обновлений](app/backend/foghubupdater.cpp) · [Прямые ссылки GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases)
 
 ## Установка на macOS
 
-1. Скачайте `FoghubCloudPlay-X.Y.Z-macos-universal.dmg` из [релиза FogHub](https://github.com/dknz22/moonlight-qt-foghub/releases). Один образ предназначен для Apple Silicon и Intel.
+1. В [релизе FogHub](https://github.com/dknz22/moonlight-qt-foghub/releases) выберите `FoghubCloudPlay-X.Y.Z-macos-universal.dmg` для macOS 13 и новее или экспериментальный `FoghubCloudPlay-X.Y.Z-macos-legacy.dmg` для macOS 12 Monterey, если он доступен. Оба образа рассчитаны на Intel и Apple Silicon.
 2. Откройте DMG и перетащите `Moonlight.app` в «Программы». Если там уже есть обычный Moonlight, сохраните обе копии, чтобы не заменить его. Извлеките образ.
-3. Откройте приложение из «Программ». Сборка имеет локальную подпись без Apple Developer ID и нотариального заверения. Если macOS не удаётся проверить разработчика, убедитесь, что скачали файл из доверенного источника. После первой попытки запуска откройте «Системные настройки» → «Конфиденциальность и безопасность», найдите сообщение о Moonlight и нажмите «Всё равно открыть». [Инструкция Apple](https://support.apple.com/ru-ru/102445)
+3. Откройте приложение из «Программ». Сборка имеет локальную подпись без Apple Developer ID и нотариального заверения. Если macOS не удаётся проверить разработчика, убедитесь, что скачали файл из доверенного источника. В Monterey нажмите Control и щёлкните по приложению в Finder, выберите «Открыть» и подтвердите запуск. В более новых версиях macOS после первой попытки запуска откройте «Системные настройки» → «Конфиденциальность и безопасность», найдите сообщение о Moonlight и нажмите «Всё равно открыть». [Инструкция Apple](https://support.apple.com/ru-ru/102445)
 4. Для обновления закройте клиент и установите новый DMG вручную.
 
 ### Сборка Mac без выпуска
 
-Откройте [Actions → Build - macOS DMG](https://github.com/dknz22/moonlight-qt-foghub/actions/workflows/build-macos.yml) → **Run workflow**, выберите ветку и запустите сборку. В разделе **Artifacts** скачайте `foghub-macos-universal`, распакуйте ZIP и откройте DMG. Такую же сборку создаёт обычный **Build** при push в ветку и в pull request к master. Имя тестового образа содержит первые шесть символов SHA коммита.
+Откройте [Actions → Build - macOS DMG](https://github.com/dknz22/moonlight-qt-foghub/actions/workflows/build-macos.yml) → **Run workflow**, выберите ветку и запустите сборку. В разделе **Artifacts** скачайте `foghub-macos-universal` или `foghub-macos-legacy`, распакуйте ZIP и откройте DMG. Такую же сборку создаёт обычный **Build** при push в ветку и в pull request к master. Имя тестового образа содержит первые шесть символов SHA коммита.
+
+### Проверка Legacy
+
+[Сборка Mac](.github/workflows/build-macos.yml) использует для Legacy Qt 6.7.3 и [пересобирает зависимости Moonlight v22](scripts/build-macos-legacy-deps.sh) с минимальной версией macOS 12.0. Первый запуск без кэша занимает больше времени. [Проверка внутри DMG](scripts/check-macos-legacy.sh) сверяет минимальную версию приложения и библиотек для обеих архитектур. Перед распространением запустите клиент на Monterey 12.7.6, откройте гостевой каталог и проверьте возврат из карточки. Проверку подключения и трансляции проводите отдельно с разрешения владельца аккаунта.
 
 ## Установка на Linux
 
