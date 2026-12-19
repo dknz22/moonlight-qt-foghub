@@ -239,7 +239,10 @@ Item {
             keyClick(Qt.Key_Up)
             keyClick(Qt.Key_Up)
             tryCompare(toggle, "activeFocus", true)
+            verify(toggle.Accessible.checkable)
+            compare(toggle.Accessible.checked, false)
             keyClick(Qt.Key_Return)
+            tryCompare(toggle.Accessible, "checked", true)
             tryVerify(function() {
                 return !!visibleChild(page, function(item) { return item.text === "Memory · 32 GB" })
             })

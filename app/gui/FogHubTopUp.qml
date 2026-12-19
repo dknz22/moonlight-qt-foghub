@@ -1,7 +1,6 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
-import QtQuick.Templates 2.2 as T
 import QtQuick.Window 2.2
 
 FogHubPage {
@@ -416,15 +415,15 @@ FogHubPage {
                         color: "#BCBEC5"
                         wrapMode: Text.Wrap
                     }
-                    T.TextField {
+                    TextInput {
                         id: email
                         objectName: "checkoutEmail"
                         Layout.fillWidth: true
                         Layout.preferredHeight: 44
                         leftPadding: 12
                         rightPadding: 12
-                        topPadding: 0
-                        bottomPadding: 0
+                        activeFocusOnTab: true
+                        clip: true
                         verticalAlignment: TextInput.AlignVCenter
                         font.pixelSize: 16
                         color: "#FFFFFF"
@@ -432,7 +431,6 @@ FogHubPage {
                         selectedTextColor: "#FFFFFF"
                         selectByMouse: true
                         maximumLength: 254
-                        placeholderText: "email@example.com"
                         readOnly: page.creating
                         inputMethodHints: Qt.ImhEmailCharactersOnly | Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
                         Accessible.name: qsTr("Email for receipt (optional)")
@@ -442,7 +440,9 @@ FogHubPage {
                         KeyNavigation.priority: KeyNavigation.BeforeItem
                         KeyNavigation.up: tiles.itemAt(Math.max(0, page.selectedIndex))
                         KeyNavigation.down: submit
-                        background: Rectangle {
+                        Rectangle {
+                            anchors.fill: parent
+                            z: -1
                             radius: 8
                             color: "#282B31"
                             border.width: email.activeFocus ? 2 : 1
@@ -452,7 +452,7 @@ FogHubPage {
                                 anchors.leftMargin: email.leftPadding
                                 anchors.rightMargin: email.rightPadding
                                 visible: !email.length && !email.preeditText.length
-                                text: email.placeholderText
+                                text: "email@example.com"
                                 color: "#9FA2AB"
                                 font: email.font
                                 verticalAlignment: Text.AlignVCenter

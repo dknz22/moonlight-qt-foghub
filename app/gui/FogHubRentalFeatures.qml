@@ -108,7 +108,9 @@ Rectangle {
             visible: panel.hardware.length > 0
             Layout.fillWidth: true
             text: qsTr("PC specifications") + (panel.expanded ? "  ▴" : "  ▾")
-            Accessible.expanded: panel.expanded
+            // Accessible.expanded is only available from Qt 6.12.
+            Accessible.checkable: true
+            Accessible.checked: panel.expanded
             onClicked: panel.expanded = !panel.expanded
         }
         Repeater {

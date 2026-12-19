@@ -78,6 +78,13 @@ jobs:
           version: ${{ matrix.qt }}
           cache: true
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - name: Check FogHub login persistence across processes
+        run: |
+          mkdir -p build/keychain-test
+          cd build/keychain-test
+          qmake ../../tests/foghub-keychain/foghub-keychain.pro
+          make -j2
+          ./tst_foghubkeychain
       - name: Build and verify universal DMG
         run: |
           if [[ "$VARIANT" == legacy ]]; then
