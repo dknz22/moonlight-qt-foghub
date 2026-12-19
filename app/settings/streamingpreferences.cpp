@@ -53,7 +53,7 @@
 #define SER_LANGUAGE "language"
 #define SER_RENDERER "renderer"
 
-#define CURRENT_DEFAULT_VER 2
+#define CURRENT_DEFAULT_VER 3
 
 static StreamingPreferences* s_GlobalPrefs;
 
@@ -187,6 +187,14 @@ void StreamingPreferences::reload()
             windowMode = WindowMode::WM_FULLSCREEN_DESKTOP;
         }
     }
+
+#ifdef Q_OS_MACOS
+    // Automatic can select Vulkan via MoltenVK and leave the stream black.
+    // Respect an explicit switch back to Automatic after the migration.
+    if (rendererSelection == RS_AUTO && (defaultVer < 3 || !settings.contains(SER_RENDERER))) {
+        rendererSelection = RS_METAL;
+    }
+#endif
 
     // Fixup VCC value to the new settings format with codec and HDR separate
     if (videoCodecConfig == VCC_FORCE_HEVC_HDR_DEPRECATED) {
