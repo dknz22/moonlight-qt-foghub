@@ -72,6 +72,23 @@ test("saved PC card reads metadata by ID independently of host availability", ()
     assert.ok(mismatch.calls[0].error);
 });
 
+test("favorite games use filtered catalog mode and account membership", () => {
+    const api = client();
+    const list = api.start("games", { mode: 12, query: "Po" });
+    assert.equal(list.xhr.url.searchParams.get("mode"), "12");
+    assert.equal(list.xhr.url.searchParams.get("name"), "Po");
+    const game = { id: 660, name: "Portal 2", is_favorite: true };
+    list.xhr.reply(200, { items: [game], _meta: { currentPage: 1, pageCount: 1, totalCount: 1 } });
+    assert.equal(list.calls[0].result.items[0].favorite, true);
+    const detail = api.start("game", { id: 660 });
+    detail.xhr.reply(200, { game });
+    assert.equal(detail.calls[0].result.favorite, true);
+    const search = api.start("games", { query: "Portal" });
+    search.xhr.reply(200, { items: [game], pagination: { more: false } });
+    assert.equal(search.calls[0].result.items[0].favorite, true);
+    assert.equal(api.start("games", { mode: 13 }).xhr, null);
+});
+
 test("catalog pages and filtered collections use the list envelope and FogHub PC count", () => {
     const { xhr, calls } = client().start("games", { mode: 1, query: " co ", page: 2 });
     assert.equal(xhr.url.pathname, "/gamer/game");

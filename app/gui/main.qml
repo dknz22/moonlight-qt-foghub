@@ -304,16 +304,28 @@ ApplicationWindow {
     header: ToolBar {
         id: toolBar
         readonly property bool home: stackView.currentItem instanceof PcView
+        readonly property bool sections: stackView.currentItem instanceof FogHubTabs
+        readonly property bool navigation: home || sections || !!historyTabs
         property Item returnControl
+
+        function focusPage() {
+            if (home) stackView.currentItem.focusComputers()
+            else if (navigation && stackView.currentItem.entryFocus)
+                stackView.currentItem.entryFocus.forceActiveFocus(Qt.TabFocusReason)
+            else if (stackView.currentItem) stackView.currentItem.forceActiveFocus(Qt.TabFocusReason)
+        }
+        Keys.onEscapePressed: if (stackView.depth > 1) goBack(); else focusPage()
+        Keys.onBackPressed: if (stackView.depth > 1) goBack(); else focusPage()
         Connections {
             target: toolBar.home ? stackView.currentItem : null
             function onAddPcRequested() { addPcDialog.open() }
-            function onToolbarRequested() { homeTools.catalogButton.forceActiveFocus(Qt.TabFocusReason) }
+            function onToolbarRequested() { homeTools.currentButton.forceActiveFocus(Qt.TabFocusReason) }
+            function onCloudPcsRequested() { homeTools.navigate(stackView, 1) }
         }
         Connections {
             target: stackView
             function onBusyChanged() {
-                if (!stackView.busy && toolBar.home && toolBar.returnControl) {
+                if (!stackView.busy && toolBar.navigation && toolBar.returnControl) {
                     toolBar.returnControl.forceActiveFocus(Qt.TabFocusReason)
                     toolBar.returnControl = null
                 }
@@ -322,21 +334,20 @@ ApplicationWindow {
         readonly property Item historyTabs: stackView.currentItem instanceof FogHubHistory
                                             ? stackView.find(function(item) { return item instanceof FogHubTabs })
                                             : null
-        visible: !(stackView.currentItem instanceof FogHubTabs)
-        height: visible ? (historyTabs ? 52 : 60) : 0
+        height: 60
         anchors.topMargin: 5
         anchors.bottomMargin: 5
 
         Rectangle {
             anchors.fill: parent
             visible: window.inFogHub || toolBar.home
-            color: toolBar.home ? "#24272D" : "#1B1D22"
-            Rectangle { visible: toolBar.home; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#41454D" }
+            color: toolBar.navigation ? "#24272D" : "#1B1D22"
+            Rectangle { visible: toolBar.navigation; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#41454D" }
         }
 
         Label {
             id: titleLabel
-            visible: toolBar.width > 700 && !toolBar.historyTabs && !toolBar.home
+            visible: toolBar.width > 700 && !toolBar.navigation
             anchors.fill: parent
             text: stackView.currentItem.objectName
             font.pointSize: 20
@@ -345,31 +356,15 @@ ApplicationWindow {
             verticalAlignment: Qt.AlignVCenter
         }
 
-        FogHubTabBar {
-            anchors.fill: parent
-            visible: !!toolBar.historyTabs
-            currentTab: 2
-            gutter: visible ? stackView.currentItem.gutter : 0
-            contentFocus: visible ? stackView.currentItem.entryFocus : null
-            onBackRequested: goBack()
-            onTabRequested: function(index) {
-                var shell = toolBar.historyTabs
-                if (!shell || stackView.busy) return
-                shell.currentTab = index
-                stackView.pop(shell)
-            }
-        }
-
         RowLayout {
-            visible: !toolBar.historyTabs
-            spacing: toolBar.home && toolBar.width < 600 ? 2 : 10
-            anchors.leftMargin: toolBar.home && toolBar.width >= 600 ? 22 : 10
-            anchors.rightMargin: toolBar.home && toolBar.width >= 600 ? 16 : 10
+            spacing: toolBar.navigation && toolBar.width < 800 ? 2 : 10
+            anchors.leftMargin: toolBar.navigation && toolBar.width >= 800 ? 22 : 10
+            anchors.rightMargin: toolBar.navigation && toolBar.width >= 800 ? 16 : 10
             anchors.fill: parent
 
             NavigableToolButton {
                 // Only make the button visible if the user has navigated somewhere.
-                visible: stackView.depth > 1
+                visible: stackView.depth > 1 && !toolBar.sections
 
                 iconSource: "qrc:/res/arrow_left.svg"
 
@@ -384,7 +379,7 @@ ApplicationWindow {
             // we need to ensure the toolbar controls don't collide
             Label {
                 id: titleRowLabel
-                visible: !toolBar.home
+                visible: !toolBar.navigation
                 font.pointSize: titleLabel.font.pointSize
                 elide: Label.ElideRight
                 horizontalAlignment: Qt.AlignHCenter
@@ -443,23 +438,25 @@ ApplicationWindow {
 
             FogHubHomeTools {
                 id: homeTools
-                visible: toolBar.home
+                visible: toolBar.navigation
+                currentTab: toolBar.home ? -1 : toolBar.sections ? stackView.currentItem.currentTab : 2
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 account: visible ? Accounts.FogHubAccount : null
                 onTabRequested: function(tab) {
                     if (stackView.busy) return
-                    toolBar.returnControl = tab === 2 ? accountButton : catalogButton
-                    stackView.push("qrc:/gui/FogHubTabs.qml", {currentTab: tab})
+                    if (tab === -1 && !toolBar.home) toolBar.returnControl = homeButton
+                    navigate(stackView, tab)
+                    if (tab === -1 && toolBar.home && !stackView.busy) toolBar.focusPage()
                 }
                 Keys.onRightPressed: aboutFogHubButton.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onDownPressed: stackView.currentItem.focusComputers()
+                Keys.onDownPressed: toolBar.focusPage()
             }
 
             NavigableToolButton {
                 id: aboutFogHubButton
                 objectName: "aboutFogHubButton"
-                visible: stackView.currentItem instanceof PcView
+                visible: toolBar.navigation
                 iconSource: "qrc:/res/foghub_book.svg"
                 Accessible.name: qsTr("About")
                 ToolTip.visible: hovered
@@ -471,7 +468,7 @@ ApplicationWindow {
                     stackView.push("qrc:/gui/FogHubAbout.qml")
                 }
                 Keys.onLeftPressed: homeTools.accountButton.forceActiveFocus(Qt.TabFocusReason)
-                Keys.onDownPressed: stackView.currentItem.focusComputers()
+                Keys.onDownPressed: toolBar.focusPage()
             }
 
             Shortcut {
@@ -537,18 +534,16 @@ ApplicationWindow {
 
             NavigableToolButton {
                 id: settingsButton
-                visible: !window.inFogHub
+                visible: toolBar.navigation || !window.inFogHub
 
                 iconSource:  "qrc:/res/settings.svg"
 
                 onClicked: {
-                    if (toolBar.home) toolBar.returnControl = settingsButton
+                    if (toolBar.navigation) toolBar.returnControl = settingsButton
                     navigateTo("qrc:/gui/SettingsView.qml", SettingsView)
                 }
 
-                Keys.onDownPressed: {
-                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-                }
+                Keys.onDownPressed: toolBar.focusPage()
 
                 Shortcut {
                     id: settingsShortcut

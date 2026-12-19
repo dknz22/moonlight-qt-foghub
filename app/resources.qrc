@@ -29,6 +29,9 @@
         <file>res/foghub_profile_history.svg</file>
         <file>res/foghub_profile_edit.svg</file>
         <file>res/foghub_profile_bell.svg</file>
+        <file>res/foghub_nav_home.svg</file>
+        <file>res/foghub_nav_games.svg</file>
+        <file>res/foghub_nav_computers.svg</file>
         <file>res/foghub_book.svg</file>
         <file alias="licenses/qrcodegen.txt">backend/qrcodegen/LICENSE.txt</file>
         <file>res/foghub_wallet_credit.svg</file>

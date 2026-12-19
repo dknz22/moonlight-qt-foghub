@@ -2,6 +2,7 @@ import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Controls.Material 2.2
 
+import FogHubRentalEnd 1.0 as End
 import AppModel 1.0
 import ComputerManager 1.0
 import SdlGamepadKeyNavigation 1.0
@@ -14,6 +15,39 @@ CenteredGridView {
     property bool showGames
     property bool fogHubRental: false
     property var rentalVoice: null
+    property var rentalAccount: null
+    property int rentalPcId: 0
+    property var rentalSessionId: 0
+    readonly property bool ending: closer.state === "checking" || closer.state === "ending" ||
+                                   closer.state === "verifying"
+    function returnHome() {
+        if (stackView.currentItem === appGrid) stackView.pop(null)
+    }
+
+    End.FogHubRentalEnd {
+        id: closer
+        account: appGrid.rentalAccount
+        onChanged: if (state === "closed") Qt.callLater(appGrid.returnHome)
+    }
+    FogHubRentalConfirmation {
+        id: endDialog
+        ending: true
+        onConfirmed: function(offer) {
+            if (appGrid.activated && closer.state === "ready" && offer.session === closer.sessionId &&
+                    offer.pc === closer.pcId) closer.confirm(offer.session, offer.pc)
+        }
+    }
+
+    function reviewEnd() {
+        if (!fogHubRental || !activated || ending || endDialog.visible) return
+        if (closer.state === "uncertain") {
+            closer.checkStatus()
+            return
+        }
+        closer.prepare(rentalSessionId, rentalPcId)
+        if (closer.state === "ready")
+            endDialog.review({pc: rentalPcId, session: rentalSessionId, name: objectName}, appGrid)
+    }
 
     id: appGrid
     focus: true
@@ -24,6 +58,7 @@ CenteredGridView {
 
     function computerLost()
     {
+        if (ending || closer.state === "closed" || closer.state === "uncertain") return
         // Go back to the PC view on PC loss
         stackView.pop()
     }
@@ -70,11 +105,54 @@ CenteredGridView {
         width: 220; height: 287;
         grid: appGrid
 
+        readonly property bool endTile: appGrid.fogHubRental && index === 0
+        enabled: !appGrid.ending && (endTile || closer.state !== "uncertain")
         property alias appContextMenu: appContextMenuLoader.item
         property alias appNameText: appNameTextLoader.item
 
         // Dim the app if it's hidden
-        opacity: model.hidden ? 0.4 : 1.0
+        opacity: !endTile && model.hidden ? 0.4 : 1.0
+
+        Rectangle {
+            visible: parent.endTile
+            anchors.centerIn: parent
+            width: 200
+            height: 267
+            color: parent.hovered ? "#A52D32" : "#8C2025"
+            border.width: parent.highlighted ? 3 : 0
+            border.color: "#83EACE"
+            Canvas {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 61
+                width: 84
+                height: 84
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.strokeStyle = "white"
+                    ctx.lineWidth = 6
+                    ctx.lineCap = "round"
+                    ctx.beginPath()
+                    ctx.arc(42, 46, 32, -Math.PI / 3, 4 * Math.PI / 3)
+                    ctx.moveTo(42, 6)
+                    ctx.lineTo(42, 42)
+                    ctx.stroke()
+                }
+            }
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 170
+                width: 184
+                font.pixelSize: 16
+                font.bold: true
+                color: "white"
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                text: appGrid.ending ? qsTr("Please wait…") :
+                      closer.state === "uncertain" ? qsTr("Check session status") :
+                      closer.state === "error" ? qsTr("Could not end rental. Retry") :
+                      closer.error === "active" ? qsTr("Still active. End session") : qsTr("End session")
+            }
+        }
 
         Image {
             property bool isPlaceholder: false
@@ -82,7 +160,7 @@ CenteredGridView {
             id: appIcon
             anchors.horizontalCenter: parent.horizontalCenter
             y: 10
-            source: model.boxart
+            source: endTile ? "" : model.boxart
 
             onSourceSizeChanged: {
                 // Nearly all of Nvidia's official box art does not match the dimensions of placeholder
@@ -106,14 +184,14 @@ CenteredGridView {
             }
 
             // Display a tooltip with the full name if it's truncated
-            ToolTip.text: model.name
+            ToolTip.text: endTile ? "" : model.name
             ToolTip.delay: 1000
             ToolTip.timeout: 5000
-            ToolTip.visible: (parent.hovered || parent.highlighted) && (!appNameText || appNameText.truncated)
+            ToolTip.visible: !endTile && (parent.hovered || parent.highlighted) && (!appNameText || appNameText.truncated)
         }
 
         Loader {
-            active: model.running
+            active: !endTile && model.running
             asynchronous: true
             anchors.fill: appIcon
 
@@ -201,6 +279,10 @@ CenteredGridView {
 
         function launchOrResumeSelectedApp(quitExistingApp)
         {
+            if (endTile) {
+                appGrid.reviewEnd()
+                return
+            }
             var runningId = appModel.getRunningAppId()
             if (runningId !== 0 && runningId !== model.appid) {
                 if (quitExistingApp) {
@@ -235,6 +317,7 @@ CenteredGridView {
         }
 
         onPressAndHold: {
+            if (endTile || !appContextMenu) return
             // popup() ensures the menu appears under the mouse cursor
             if (appContextMenu.popup) {
                 appContextMenu.popup()
@@ -257,7 +340,8 @@ CenteredGridView {
             // Open the app context menu if activated via the gamepad or keyboard
             // for running games. If the game isn't running, the above onClicked
             // method will handle the launch.
-            if (model.running) {
+            if (endTile) appGrid.reviewEnd()
+            else if (model.running) {
                 // This will be keyboard/gamepad driven so use
                 // open() instead of popup()
                 appContextMenu.open()
@@ -268,7 +352,8 @@ CenteredGridView {
             // Open the app context menu if activated via the gamepad or keyboard
             // for running games. If the game isn't running, the above onClicked
             // method will handle the launch.
-            if (model.running) {
+            if (endTile) appGrid.reviewEnd()
+            else if (model.running) {
                 // This will be keyboard/gamepad driven so use
                 // open() instead of popup()
                 appContextMenu.open()
@@ -276,6 +361,7 @@ CenteredGridView {
         }
 
         Keys.onMenuPressed: {
+            if (endTile || !appContextMenu) return
             // This will be keyboard/gamepad driven so use open() instead of popup()
             appContextMenu.open()
         }
@@ -288,6 +374,7 @@ CenteredGridView {
 
         Loader {
             id: appContextMenuLoader
+            active: !endTile
             asynchronous: true
             sourceComponent: NavigableMenu {
                 id: appContextMenu

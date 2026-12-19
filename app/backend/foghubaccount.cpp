@@ -116,6 +116,7 @@ FogHubAccount::FogHubAccount(QObject* parent, QNetworkAccessManager* network)
 FogHubAccount::~FogHubAccount()
 {
     // Cancel account-owned favorite requests while the network manager is still alive.
+    cancelGameWrites();
     delete m_Favorites;
     abortRequest();
 }
@@ -147,6 +148,7 @@ void FogHubAccount::discardChallenge()
 void FogHubAccount::clearSession()
 {
     discardChallenge();
+    cancelGameWrites();
     m_Token.clear();
     m_UserName.clear();
     m_UserId = 0;
@@ -240,6 +242,46 @@ FogHubGameReply::FogHubGameReply(QNetworkReply* reply)
 void FogHubGameReply::abort()
 {
     m_Reply->abort();
+}
+
+void FogHubAccount::cancelGameWrites()
+{
+    if (m_GameWrites.isEmpty()) return;
+    const auto writes = m_GameWrites;
+    m_GameWrites.clear();
+    for (auto* reply : writes) {
+        disconnect(reply, nullptr, this, nullptr);
+        reply->abort();
+        reply->deleteLater();
+    }
+    emit pendingGameFavoritesChanged();
+}
+
+void FogHubAccount::setGameFavorite(int id, bool favorite)
+{
+    if (id <= 0 || m_GameWrites.contains(id)) return;
+    QJsonObject body{{"id", id}};
+    if (!favorite) body.insert("remove", true);
+    auto* reply = postOnce(WriteEndpoint::GameFavorite, body);
+    if (!reply) return;
+    m_GameWrites.insert(id, reply);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, id, favorite] {
+        m_GameWrites.remove(id);
+        reply->deleteLater();
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const auto result = QJsonDocument::fromJson(reply->readAll()).object();
+        if (status == 401) {
+            expireSession();
+        } else if (status == 200 && reply->error() == QNetworkReply::NoError &&
+                   result.value("result").toString() == "success" &&
+                   result.value("is_favorite") == QJsonValue(favorite)) {
+            emit gameFavoriteChanged(id, favorite);
+        } else {
+            emit gameFavoriteFailed(id);
+        }
+        emit pendingGameFavoritesChanged();
+    });
+    emit pendingGameFavoritesChanged();
 }
 
 QObject* FogHubAccount::getGameCatalog(const QString& path)
@@ -339,6 +381,7 @@ QNetworkReply* FogHubAccount::postOnce(WriteEndpoint endpoint, const QJsonObject
     case WriteEndpoint::Rental: path = QStringLiteral("pc/play"); break;
     case WriteEndpoint::EndRental: path = QStringLiteral("session/close"); break;
     case WriteEndpoint::Review: path = QStringLiteral("session/review"); break;
+    case WriteEndpoint::GameFavorite: path = QStringLiteral("game/favorite"); break;
     case WriteEndpoint::Favorite: path = QStringLiteral("pc/favorite"); break;
     case WriteEndpoint::CreateBooking: path = QStringLiteral("pc/book"); break;
     }

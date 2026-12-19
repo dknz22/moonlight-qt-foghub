@@ -385,6 +385,10 @@ void Pacer::renderFrame(AVFrame* frame)
     m_VsyncRenderer->acquireRenderLock();
     m_VsyncRenderer->renderFrame(frame);
     m_VsyncRenderer->releaseRenderLock();
+#ifdef Q_OS_WIN
+    // Only the first frame from a new pacer can end the reconnect overlay.
+    if (!m_DeferredFreeFrame) Session::get()->frameRendered();
+#endif
     uint64_t afterRender = LiGetMicroseconds();
 
     m_VideoStats->totalRenderTimeUs += (afterRender - beforeRender);

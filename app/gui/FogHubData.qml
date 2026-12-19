@@ -3,11 +3,48 @@ import FogHubAccount 1.0 as Backend
 import "FogHubApi.js" as Api
 
 QtObject {
+    id: dataSource
     property string kind
     property var options: null
     readonly property var gameAccount: kind === "games" || kind === "game" ? Backend.FogHubAccount : null
     readonly property bool signedIn: !!gameAccount && gameAccount.state === "signedIn"
     onSignedInChanged: { if (options) start(options) }
+    readonly property bool favoriteGames: kind === "games" && !!options && options.mode === 12
+    property int favoriteError: 0
+    property var favoriteUpdates: ({})
+    function isFavorite(game) {
+        if (!signedIn || !game) return false
+        var saved = favoriteUpdates[game.id]
+        return saved === undefined ? favoriteGames || game.favorite === true : saved
+    }
+    readonly property Connections gameChanges: Connections {
+        target: dataSource.gameAccount
+        function onGameFavoriteFailed(id) {
+            if (dataSource.kind === "game" ? dataSource.value && dataSource.value.id === id :
+                    dataSource.loadedIds.has(id)) dataSource.favoriteError = id
+        }
+        function onGameFavoriteChanged(id, saved) {
+            if (!dataSource.options || (dataSource.kind === "game" && dataSource.options.id !== id)) return
+            if (dataSource.favoriteError === id) dataSource.favoriteError = 0
+            var changes = Object.assign({}, dataSource.favoriteUpdates)
+            changes[id] = saved
+            dataSource.favoriteUpdates = changes
+            if (dataSource.favoriteGames && !saved && dataSource.loadedIds.has(id)) {
+                for (var i = 0; i < dataSource.rows.count; ++i) {
+                    if (dataSource.rows.get(i).record.id === id) {
+                        dataSource.rows.remove(i)
+                        dataSource.loadedIds.delete(id)
+                        break
+                    }
+                }
+            }
+            // A write can race a refresh or shift the next page of favorites.
+            if (dataSource.refreshing || (dataSource.favoriteGames && (saved || dataSource.more || dataSource.busy))) {
+                dataSource.cancel()
+                dataSource.refresh()
+            }
+        }
+    }
     property bool busy: false
     property bool failed: false
     property bool more: false
@@ -31,6 +68,8 @@ QtObject {
 
     function clear() {
         cancel()
+        favoriteUpdates = ({})
+        favoriteError = 0
         options = null
         rows.clear()
         loadedIds = new Set()
@@ -47,7 +86,7 @@ QtObject {
     }
 
     function fetch() {
-        if (busy) return
+        if (busy || (favoriteGames && !signedIn)) return
         if (failed && refreshing) {
             refresh()
             return
@@ -59,7 +98,7 @@ QtObject {
     function retry() { if (failed) fetch() }
 
     function refresh() {
-        if (busy && refreshing) return
+        if ((busy && refreshing) || (favoriteGames && !signedIn)) return
         cancel()
         refreshing = true
         requestPage(generation, 1, Math.max(1, nextPage - 1), [], new Set())
@@ -108,7 +147,11 @@ QtObject {
             }
             refreshing = false
             busy = false
-            if (staged) replaced()
+            if (staged) {
+                favoriteUpdates = ({})
+                favoriteError = 0
+                replaced()
+            }
         }, gameAccount)
         if (!completed && token === generation) pending = handle
     }

@@ -4,6 +4,26 @@
 <context>
     <name>AppView</name>
     <message>
+        <source>End session</source>
+        <translation>Завершить сессию</translation>
+    </message>
+    <message>
+        <source>Please wait…</source>
+        <translation>Подождите…</translation>
+    </message>
+    <message>
+        <source>Check session status</source>
+        <translation>Проверить статус сессии</translation>
+    </message>
+    <message>
+        <source>Could not end rental. Retry</source>
+        <translation>Не удалось завершить аренду. Повторить</translation>
+    </message>
+    <message>
+        <source>Still active. End session</source>
+        <translation>Сессия активна. Завершить</translation>
+    </message>
+    <message>
         <location filename="../gui/AppView.qml" line="143"/>
         <location filename="../gui/AppView.qml" line="299"/>
         <source>Resume Game</source>
@@ -486,6 +506,10 @@
 </context>
 <context>
     <name>Session</name>
+    <message>
+        <source>Could not resume the stream. Reconnect to the PC to continue.</source>
+        <translation>Не удалось возобновить трансляцию. Подключитесь к ПК повторно.</translation>
+    </message>
     <message>
         <location filename="../streaming/session.cpp" line="104"/>
         <source>No video received from host.</source>
@@ -1268,7 +1292,6 @@
 </context>
 <context>
     <name>FogHubHomeTools</name>
-    <message><source>FogHub catalog</source><translation>Каталог FogHub</translation></message>
     <message><source>Sign in</source><translation>Войти</translation></message>
     <message><source>Profile</source><translation>Профиль</translation></message>
     <message><source>%1 ₽</source><translation>%1 ₽</translation></message>
@@ -1457,7 +1480,34 @@
     </message>
 </context>
 <context>
+    <name>FogHubGameBookmark</name>
+    <message>
+        <source>Sign in to save games</source>
+        <translation>Войдите, чтобы сохранять игры</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>In favorites</source>
+        <translation>В избранном</translation>
+    </message>
+    <message>
+        <source>Saving…</source>
+        <translation>Сохранение…</translation>
+    </message>
+</context>
+<context>
     <name>FogHubGame</name>
+    <message>
+        <source>Couldn’t update favorites. Try again.</source>
+        <translation>Не удалось обновить избранное. Попробуйте ещё раз.</translation>
+    </message>
     <message>
         <source>Game details</source>
         <translation>Карточка игры</translation>
@@ -1477,6 +1527,30 @@
 </context>
 <context>
     <name>FogHubGames</name>
+    <message>
+        <source>Couldn’t update favorites. Try again.</source>
+        <translation>Не удалось обновить избранное. Попробуйте ещё раз.</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Избранное</translation>
+    </message>
+    <message>
+        <source>Sign in</source>
+        <translation>Войти</translation>
+    </message>
+    <message>
+        <source>All games</source>
+        <translation>Все игры</translation>
+    </message>
+    <message>
+        <source>Sign in to see your favorite games.</source>
+        <translation>Войдите, чтобы увидеть избранные игры.</translation>
+    </message>
+    <message>
+        <source>No favorites yet. Use the bookmark on a game to save it.</source>
+        <translation>В избранном пока нет игр. Нажмите на закладку на обложке, чтобы добавить игру.</translation>
+    </message>
     <message>
         <source>FogHub</source>
         <translation>FogHub</translation>
@@ -1751,12 +1825,8 @@
 <context>
     <name>FogHubTabBar</name>
     <message>
-        <source>Back</source>
-        <translation>Назад</translation>
-    </message>
-    <message>
-        <source>Profile</source>
-        <translation>Профиль</translation>
+        <source>Home</source>
+        <translation>Главная</translation>
     </message>
     <message>
         <source>Games</source>
@@ -4085,6 +4155,49 @@
     <message>
         <source>≈ %1 min</source>
         <translation>≈ %1 мин</translation>
+    </message>
+</context>
+<context>
+    <name>FogHubMenu</name>
+    <message>
+        <source>Stream settings</source>
+        <translation>Настройки трансляции</translation>
+    </message>
+    <message>
+        <source>Video bitrate</source>
+        <translation>Битрейт видео</translation>
+    </message>
+    <message>
+        <source>%1 Mbps</source>
+        <translation>%1 Мбит/с</translation>
+    </message>
+    <message>
+        <source>Connection</source>
+        <translation>Соединение</translation>
+    </message>
+    <message>
+        <source>The game keeps running during the brief pause.</source>
+        <translation>Во время короткой паузы игра продолжит работать.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Применить</translation>
+    </message>
+    <message>
+        <source>Previous bitrate restored</source>
+        <translation>Прежний битрейт восстановлен</translation>
+    </message>
+    <message>
+        <source>Restoring bitrate…</source>
+        <translation>Возвращаем битрейт…</translation>
+    </message>
+    <message>
+        <source>Applying settings…</source>
+        <translation>Применяем настройки…</translation>
     </message>
 </context>
 </TS>

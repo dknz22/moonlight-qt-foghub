@@ -1,98 +1,73 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 
-Rectangle {
+Row {
     id: bar
-    property int currentTab
-    property int gutter
-    property Item contentFocus
-    readonly property Item currentButton: tabs.count > currentTab ? tabs.itemAt(currentTab) : null
-    signal tabRequested(int index)
-    signal backRequested()
+    property int currentTab: -1
+    readonly property Item computersButton: tabs.count === 3 ? tabs.itemAt(2) : null
+    readonly property Item homeButton: tabs.count > 0 ? tabs.itemAt(0) : null
+    property Item accountButton
+    property bool compact: false
+    property bool iconsOnly: false
+    readonly property Item currentButton: currentTab === 2 ? accountButton :
+                                          tabs.count > currentTab + 1 ? tabs.itemAt(currentTab + 1) : null
+    signal tabRequested(int tab)
+    spacing: compact ? 4 : 10
 
-    implicitHeight: 52
-    color: "#1B1D22"
-
-    Rectangle {
-        anchors.bottom: parent.bottom
-        width: parent.width; height: 1
-        color: "#34383F"
-    }
-
-    Row {
-        anchors.left: parent.left
-        anchors.leftMargin: bar.gutter
-        height: parent.height
-
+    Repeater {
+        id: tabs
+        model: [qsTr("Home"), qsTr("Games"), qsTr("Computers")]
         FogHubButton {
-            id: back
-            objectName: "fogHubNavBack"
-            anchors.verticalCenter: parent.verticalCenter
-            width: 40; height: 40
-            leadingIcon: "../res/arrow_left.svg"
-            Accessible.name: qsTr("Back")
-            onClicked: bar.backRequested()
-            Keys.onRightPressed: tabs.itemAt(0).clicked()
-            Keys.onDownPressed: if (bar.contentFocus) bar.contentFocus.forceActiveFocus(Qt.TabFocusReason)
-            background: Rectangle {
-                radius: 8
-                color: back.hovered ? "#282B31" : "transparent"
-                border.width: back.activeFocus ? 2 : 0
-                border.color: "#83EACE"
-            }
-        }
-
-        Repeater {
-            id: tabs
-            model: [qsTr("Games"), qsTr("Computers"), qsTr("Profile")]
-            AbstractButton {
-                id: tab
-                objectName: "fogHubTab" + index
-                width: Math.max(0, Math.min(148, (bar.width - 2 * bar.gutter - back.width) / tabs.count))
-                height: bar.height
-                text: modelData
-                hoverEnabled: true
-                activeFocusOnTab: true
-                Accessible.role: Accessible.PageTab
-                Accessible.name: text
-                Accessible.selected: bar.currentTab === index
-                onClicked: {
-                    bar.tabRequested(index)
-                    if (visible) forceActiveFocus(Qt.TabFocusReason)
-                }
-                Keys.onReturnPressed: clicked()
-                Keys.onEnterPressed: clicked()
-                Keys.onLeftPressed: {
-                    if (index > 0) tabs.itemAt(index - 1).clicked()
-                    else back.forceActiveFocus(Qt.TabFocusReason)
-                }
-                Keys.onRightPressed: if (index + 1 < tabs.count) tabs.itemAt(index + 1).clicked()
-                Keys.onDownPressed: if (bar.contentFocus) bar.contentFocus.forceActiveFocus(Qt.TabFocusReason)
-
-                contentItem: Text {
-                    text: tab.text
-                    color: index === bar.currentTab ? "#83EACE" : "#BCBEC5"
-                    font.pixelSize: 16
-                    font.weight: Font.DemiBold
-                    minimumPixelSize: 12
-                    fontSizeMode: Text.HorizontalFit
-                    elide: Text.ElideRight
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-                background: Rectangle {
-                    color: tab.hovered ? "#282B31" : "transparent"
-                    border.width: tab.activeFocus ? 1 : 0
-                    border.color: "#83EACE"
-                    Rectangle {
-                        visible: index === bar.currentTab
-                        anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width * 0.7; height: 3
-                        color: "#83EACE"
+            id: tab
+            readonly property int section: index - 1
+            readonly property bool selected: bar.currentTab === section
+            objectName: index === 0 ? "homeTab" : "fogHubTab" + section
+            text: modelData
+            Accessible.role: Accessible.PageTab
+            Accessible.selected: selected
+            width: bar.iconsOnly ? 40 : caption.implicitWidth + (bar.compact ? 20 : 56)
+            height: 40
+            contentItem: Item {
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 8
+                    Image {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !bar.compact || bar.iconsOnly
+                        width: 22; height: 22
+                        source: ["../res/foghub_nav_home.svg", "../res/foghub_nav_games.svg",
+                                 "../res/foghub_nav_computers.svg"][index]
+                    }
+                    Text {
+                        id: caption
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !bar.iconsOnly
+                        text: tab.text
+                        color: tab.selected ? "#83EACE" : "#F0F2F5"
+                        font.pixelSize: bar.compact ? 15 : 16
+                        font.weight: Font.DemiBold
                     }
                 }
             }
+            background: Rectangle {
+                radius: 7
+                color: tab.selected ? "#193B3E" : tab.hovered ? "#33373F" : "transparent"
+                border.width: tab.activeFocus ? 2 : 0
+                border.color: "#83EACE"
+                Rectangle {
+                    visible: tab.selected
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: parent.height + 5
+                    width: parent.width - 22; height: 3; radius: 1
+                    color: "#83EACE"
+                }
+            }
+            ToolTip.visible: bar.iconsOnly && (hovered || activeFocus)
+            ToolTip.text: text
+            ToolTip.delay: 500
+            Keys.onLeftPressed: if (index > 0) tabs.itemAt(index - 1).forceActiveFocus(Qt.TabFocusReason)
+            Keys.onRightPressed: (index < 2 ? tabs.itemAt(index + 1) : bar.accountButton).forceActiveFocus(Qt.TabFocusReason)
+            onClicked: bar.tabRequested(section)
         }
     }
 }

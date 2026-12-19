@@ -8,14 +8,38 @@ FogHubPage {
     objectName: qsTr("FogHub")
     entryFocus: search
     property int mode: 0
-    readonly property var modes: [qsTr("All"), qsTr("Popular"), qsTr("New releases"),
+    readonly property var modeIds: [0, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    readonly property int modeIndex: modeIds.indexOf(mode)
+    readonly property bool needsLogin: mode === 12 && !catalog.signedIn
+    Keys.onPressed: function(event) {
+        if (grid.activeFocus && grid.currentItem && (event.key === Qt.Key_Menu ||
+                (event.key === Qt.Key_F && event.modifiers === Qt.NoModifier))) {
+            if (!event.isAutoRepeat) grid.currentItem.bookmark.clicked()
+            event.accepted = true
+        }
+    }
+    readonly property var modes: [qsTr("All"), qsTr("Favorites"), qsTr("Popular"), qsTr("New releases"),
                                   qsTr("Action"), qsTr("RPG"), qsTr("Strategy"),
                                   qsTr("Racing"), qsTr("Adventure"), qsTr("Casual"),
                                   qsTr("Free to play"), qsTr("Multiplayer"), qsTr("Two-player")]
     readonly property string query: search.text.trim()
     readonly property bool shortQuery: Api.shortGameQuery(mode, query)
 
+    // GridView can reposition the selection while StackView hides this page.
+    property var hiddenPosition: null
+    onVisibleChanged: {
+        if (!grid || !catalog) return
+        if (!visible) hiddenPosition = grid.capturePosition(page.idAt)
+        else if (hiddenPosition) Qt.callLater(restoreAfterReturn)
+    }
+    function restoreAfterReturn() {
+        if (!visible || !hiddenPosition) return
+        grid.restorePosition(hiddenPosition, page.idAt)
+        hiddenPosition = null
+    }
+
     function loadGames() {
+        hiddenPosition = null
         if (shortQuery) {
             catalog.clear()
             return
@@ -95,7 +119,7 @@ FogHubPage {
                         catalog.clear()
                         searchDelay.restart()
                     }
-                    onMoveDown: chips.itemAt(page.mode).forceActiveFocus(Qt.TabFocusReason)
+                    onMoveDown: chips.itemAt(page.modeIndex).forceActiveFocus(Qt.TabFocusReason)
                     onAccepted: {
                         if (searchDelay.running) {
                             searchDelay.stop()
@@ -111,10 +135,10 @@ FogHubPage {
                 FogHubRefreshButton {
                     id: refreshButton
                     objectName: "gameRefresh"
-                    enabled: !catalog.busy && !searchDelay.running && !page.shortQuery
+                    enabled: !page.needsLogin && !catalog.busy && !searchDelay.running && !page.shortQuery
                     onClicked: page.refresh()
                     KeyNavigation.left: search
-                    Keys.onDownPressed: chips.itemAt(page.mode).forceActiveFocus(Qt.TabFocusReason)
+                    Keys.onDownPressed: chips.itemAt(page.modeIndex).forceActiveFocus(Qt.TabFocusReason)
                 }
             }
         }
@@ -149,10 +173,11 @@ FogHubPage {
                         text: modelData
                         height: 36
                         implicitWidth: contentItem.implicitWidth + 26
-                        accent: page.mode === index
+                        objectName: "gameMode" + page.modeIds[index]
+                        accent: page.modeIndex === index
                         Accessible.checkable: true
                         Accessible.checked: accent
-                        onClicked: page.selectMode(index)
+                        onClicked: page.selectMode(page.modeIds[index])
                         onActiveFocusChanged: {
                             if (!activeFocus) return
                             if (x < categories.contentX) categories.contentX = x
@@ -170,8 +195,8 @@ FogHubPage {
 
         Text {
             Layout.fillWidth: true
-            visible: catalog.failed && catalog.refreshing && catalog.rows.count > 0
-            text: qsTr("Couldn’t refresh games.")
+            visible: catalog.favoriteError !== 0 || (catalog.failed && catalog.refreshing && catalog.rows.count > 0)
+            text: catalog.favoriteError ? qsTr("Couldn’t update favorites. Try again.") : qsTr("Couldn’t refresh games.")
             color: "#FF958D"
             font.pixelSize: 15
             wrapMode: Text.Wrap
@@ -187,16 +212,23 @@ FogHubPage {
             // Match the catalog's 460 × 215 banners and reserve the same caption area in every row.
             readonly property int bannerHeight: Math.round((cellWidth - 12) * 215 / 460)
             cellHeight: bannerHeight + 99
-            upTarget: chips.count > page.mode ? chips.itemAt(page.mode) : null
+            upTarget: chips.count > page.modeIndex ? chips.itemAt(page.modeIndex) : null
             model: catalog.rows
             busy: catalog.busy || (searchDelay.running && !page.shortQuery)
             failed: catalog.failed && (!catalog.refreshing || !catalog.rows.count)
             more: catalog.more && !catalog.refreshing
             automaticPages: true
-            emptyText: page.shortQuery ? qsTr("Enter at least 3 characters to search all games.")
+            emptyText: page.needsLogin ? qsTr("Sign in to see your favorite games.") :
+                       page.mode === 12 && !page.query ? qsTr("No favorites yet. Use the bookmark on a game to save it.") :
+                       page.shortQuery ? qsTr("Enter at least 3 characters to search all games.")
                                        : qsTr("No games found.")
-            emptyActionText: !page.shortQuery && (page.mode !== 0 || page.query.length > 0) ? qsTr("Reset") : ""
-            onEmptyActionRequested: page.resetFilters()
+            emptyActionText: page.needsLogin ? qsTr("Sign in") :
+                             page.mode === 12 && !page.query ? qsTr("All games") :
+                             !page.shortQuery && (page.mode !== 0 || page.query.length > 0) ? qsTr("Reset") : ""
+            onEmptyActionRequested: {
+                if (page.needsLogin) stackView.push("qrc:/gui/FogHubProfile.qml", {returnAfterSignIn: true})
+                else page.resetFilters()
+            }
             onRequested: catalog.fetch()
             onChosen: function(row) {
                 var game = catalog.rows.get(row).record
@@ -206,6 +238,7 @@ FogHubPage {
             delegate: Item {
                 width: grid.cellWidth
                 height: grid.cellHeight
+                property alias bookmark: saveButton
                 AbstractButton {
                     id: tile
                     width: parent.width - 12
@@ -258,7 +291,7 @@ FogHubPage {
                             opacity: 0.8
                         }
                         Text {
-                            text: parent.visible ? qsTr("PCs · %1").arg(record.count) : ""
+                            text: record && parent.visible ? qsTr("PCs · %1").arg(record.count) : ""
                             color: "#83EACE"
                             font.pixelSize: 13
                             font.weight: Font.Medium
@@ -275,6 +308,14 @@ FogHubPage {
                     ToolTip.delay: 700
                     ToolTip.text: record.name
                     TextMetrics { id: titleMetrics; font.pixelSize: 16; text: record.name }
+                }
+                FogHubGameBookmark {
+                    id: saveButton
+                    x: tile.width - width - 8
+                    y: 8
+                    sourceData: catalog
+                    game: record
+                    compact: true
                 }
             }
         }

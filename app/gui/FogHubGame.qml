@@ -12,18 +12,24 @@ FogHubPage {
     objectName: qsTr("Game details")
     entryFocus: detail.value ? findButton : (detail.failed ? state.action : scroll)
 
+    Keys.onPressed: function(event) {
+        if (detail.value && (event.key === Qt.Key_Menu || (event.key === Qt.Key_F && event.modifiers === Qt.NoModifier))) {
+            if (!event.isAutoRepeat) bookmark.clicked()
+            event.accepted = true
+        }
+    }
     FogHubData { id: detail; kind: "game" }
     Component.onCompleted: detail.start({ id: gameId })
 
     Text {
         id: refreshError
         objectName: "gameRefreshError"
-        visible: detail.failed && !!detail.value
+        visible: (detail.failed || detail.favoriteError !== 0) && !!detail.value
         anchors.top: parent.top
         anchors.topMargin: 4
         anchors.horizontalCenter: parent.horizontalCenter
         width: page.bodyWidth
-        text: qsTr("Couldn’t refresh game details. Use Refresh to try again.")
+        text: detail.favoriteError ? qsTr("Couldn’t update favorites. Try again.") : qsTr("Couldn’t refresh game details. Use Refresh to try again.")
         color: "#FF958D"
         wrapMode: Text.Wrap
     }
@@ -125,23 +131,39 @@ FogHubPage {
                         color: "#83EACE"
                     }
                 }
-                FogHubButton {
-                    id: findButton
-                    Layout.fillWidth: content.columns === 1
-                    Layout.preferredWidth: Math.max(200, implicitWidth)
-                    Layout.preferredHeight: 46
-                    visible: !!detail.value
-                    text: qsTr("Find computers")
-                    accent: true
-                    onClicked: {
-                        if (page.returnToComputers) { stackView.pop(); return }
-                        stackView.push("qrc:/gui/FogHubComputers.qml", {
-                            gameId: page.gameId, gameName: detail.value.name, gameImage: detail.value.image,
-                            gameGenre: detail.value.genre
-                        })
+                GridLayout {
+                    id: actions
+                    Layout.fillWidth: true
+                    columns: width < Math.max(200, findButton.implicitWidth) + bookmark.implicitWidth + 12 ? 1 : 2
+                    columnSpacing: 12
+                    rowSpacing: 10
+                    FogHubButton {
+                        id: findButton
+                        Layout.fillWidth: actions.columns === 1
+                        Layout.preferredWidth: Math.max(200, implicitWidth)
+                        Layout.preferredHeight: 46
+                        visible: !!detail.value
+                        text: qsTr("Find computers")
+                        accent: true
+                        onClicked: {
+                            if (page.returnToComputers) { stackView.pop(); return }
+                            stackView.push("qrc:/gui/FogHubComputers.qml", {
+                                gameId: page.gameId, gameName: detail.value.name, gameImage: detail.value.image,
+                                gameGenre: detail.value.genre
+                            })
+                        }
+                        KeyNavigation.right: bookmark
+                        Keys.onDownPressed: scroll.scrollBy(scroll.height / 3)
+                        Keys.onUpPressed: scroll.scrollBy(-scroll.height / 3)
                     }
-                    Keys.onDownPressed: scroll.scrollBy(scroll.height / 3)
-                    Keys.onUpPressed: scroll.scrollBy(-scroll.height / 3)
+                    FogHubGameBookmark {
+                        id: bookmark
+                        sourceData: detail
+                        game: detail.value
+                        Layout.fillWidth: actions.columns === 1
+                        KeyNavigation.left: findButton
+                        Keys.onUpPressed: scroll.scrollBy(-scroll.height / 3)
+                    }
                 }
                 Text {
                     Layout.topMargin: 4

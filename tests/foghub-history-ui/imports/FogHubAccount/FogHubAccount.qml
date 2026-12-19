@@ -2,6 +2,20 @@ pragma Singleton
 import QtQuick 2.9
 
 QtObject {
+    property var pendingGameFavorites: []
+    property bool gameDesired
+    signal gameFavoriteChanged(int id, bool favorite)
+    signal gameFavoriteFailed(int id)
+    function setGameFavorite(id, desired) {
+        gameDesired = desired
+        pendingGameFavorites = pendingGameFavorites.concat([id])
+    }
+    function finishGame(ok) {
+        var id = pendingGameFavorites[0]
+        pendingGameFavorites = []
+        if (ok) gameFavoriteChanged(id, gameDesired)
+        else gameFavoriteFailed(id)
+    }
     property string state: "signedIn"
     property bool busy: false
     property string userName: "Test player"

@@ -19,6 +19,7 @@ FocusScope {
     objectName: qsTr("My computers")
     signal addPcRequested()
     signal toolbarRequested()
+    signal cloudPcsRequested()
 
     function focusComputers() {
         (pcGrid.count ? pcGrid : addButton).forceActiveFocus(Qt.TabFocusReason)
@@ -131,7 +132,7 @@ FocusScope {
             id: cloudButton
             Layout.alignment: Qt.AlignHCenter
             text: qsTr("Choose a cloud PC")
-            onClicked: stackView.push("qrc:/gui/FogHubTabs.qml", {currentTab: 1})
+            onClicked: page.cloudPcsRequested()
             KeyNavigation.up: addButton
         }
     }

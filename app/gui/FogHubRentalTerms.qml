@@ -167,7 +167,9 @@ FogHubPage {
             page.needsLoad = true
             voice.bind(terms, computerName)
             stackView.push("qrc:/gui/AppView.qml", {computerIndex: computerIndex, objectName: computerName,
-                           showGames: true, fogHubRental: true, rentalVoice: voice.available ? voice : null})
+                           showGames: true, fogHubRental: true, rentalAccount: page.account,
+                           rentalPcId: page.pcId, rentalSessionId: terms.sessionId,
+                           rentalVoice: voice.available ? voice : null})
         }
     }
     Connections {

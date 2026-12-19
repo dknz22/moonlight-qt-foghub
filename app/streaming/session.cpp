@@ -2,6 +2,9 @@
 #include <winsock2.h>
 #endif
 #include "session.h"
+#ifdef Q_OS_WIN
+#include "foghubmenu.h"
+#endif
 #include "settings/streamingpreferences.h"
 #include "streaming/streamutils.h"
 #include "backend/richpresencemanager.h"
@@ -81,6 +84,9 @@ static thread_local FogReport::Startup* startupReport;
 
 void Session::clStageStarting(int stage)
 {
+#ifdef Q_OS_WIN
+    if (s_ActiveSession->m_Resuming) return;
+#endif
 #ifdef FOGHUB_REPORTS
     if (startupReport) startupReport->starting(stage);
 #endif
@@ -92,6 +98,9 @@ void Session::clStageStarting(int stage)
 
 void Session::clStageFailed(int stage, int errorCode)
 {
+#ifdef Q_OS_WIN
+    if (s_ActiveSession->m_Resuming) return;
+#endif
 #ifdef FOGHUB_REPORTS
     if (startupReport) {
 #ifdef Q_OS_WIN
@@ -113,6 +122,12 @@ void Session::clStageFailed(int stage, int errorCode)
 
 void Session::clConnectionTerminated(int errorCode)
 {
+#ifdef Q_OS_WIN
+    // Publish failure before checking the handoff so the event cannot be
+    // lost if the first frame and a disconnect arrive simultaneously.
+    s_ActiveSession->m_ResumeFailed = true;
+    if (s_ActiveSession->m_Resuming) return;
+#endif
     unsigned int portFlags = LiGetPortFlagsFromTerminationErrorCode(errorCode);
     s_ActiveSession->m_PortTestResults = LiTestClientConnectivity(CONN_TEST_SERVER, 443, portFlags);
 
@@ -1671,11 +1686,11 @@ public:
 };
 
 // Called in a non-main thread
-bool Session::startConnectionAsync()
+bool Session::startConnectionAsync(bool resumeOnly)
 {
     // The UI should have ensured the old game was already quit
     // if we decide to stream a different game.
-    Q_ASSERT(m_Computer->currentGameId == 0 ||
+    Q_ASSERT(resumeOnly || m_Computer->currentGameId == 0 ||
              m_Computer->currentGameId == m_App.id);
 
     bool enableGameOptimizations;
@@ -1705,7 +1720,15 @@ bool Session::startConnectionAsync()
 
     try {
         NvHTTP http(m_Computer);
-        http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
+        if (resumeOnly) {
+            if (NvHTTP::getCurrentGame(http.getServerInfo(NvHTTP::NVLL_ERROR, true)) != m_App.id)
+                return false;
+            if (RAND_bytes(reinterpret_cast<unsigned char*>(m_StreamConfig.remoteInputAesKey),
+                           sizeof(m_StreamConfig.remoteInputAesKey)) != 1 ||
+                RAND_bytes(reinterpret_cast<unsigned char*>(m_StreamConfig.remoteInputAesIv), 4) != 1)
+                return false;
+        }
+        http.startApp(resumeOnly || m_Computer->currentGameId != 0 ? "resume" : "launch",
                       m_Computer->isNvidiaServerSoftware,
                       m_App.id, &m_StreamConfig,
                       enableGameOptimizations,
@@ -1714,12 +1737,14 @@ bool Session::startConnectionAsync()
                       !m_Preferences->multiController,
                       rtspSessionUrl);
     } catch (const GfeHttpResponseException& e) {
+        if (resumeOnly) return false;
 #ifdef FOGHUB_REPORTS
         m_Report.launchFailed(e.diagnostic);
 #endif
         emit displayLaunchError(tr("Host returned error: %1").arg(e.toQString()));
         return false;
     } catch (const QtNetworkReplyException& e) {
+        if (resumeOnly) return false;
 #ifdef FOGHUB_REPORTS
         m_Report.launchFailed(e.diagnostic);
 #endif
@@ -1791,7 +1816,7 @@ bool Session::startConnectionAsync()
     // had if the host supported YUV444 (though obviously with 4:2:0 subsampling).
     // If the user has adjusted the bitrate from default, we'll assume they really wanted
     // that value and not second guess them.
-    if (m_Preferences->enableYUV444 &&
+    if (!resumeOnly && m_Preferences->enableYUV444 &&
         !(m_StreamConfig.supportedVideoFormats & VIDEO_FORMAT_MASK_YUV444) &&
         m_StreamConfig.bitrate == StreamingPreferences::getDefaultBitrate(m_StreamConfig.width,
                                                                           m_StreamConfig.height,
@@ -1804,24 +1829,75 @@ bool Session::startConnectionAsync()
     }
 
 #ifdef FOGHUB_REPORTS
-    startupReport = m_Report.active ? &m_Report : nullptr;
+    startupReport = !resumeOnly && m_Report.active ? &m_Report : nullptr;
 #endif
-    int err = LiStartConnection(&hostInfo, &m_StreamConfig, &k_ConnCallbacks,
-                                &m_VideoCallbacks, &m_AudioCallbacks,
-                                NULL, 0, NULL, 0);
+    // LiStartConnection fills missing callbacks in place. In particular its
+    // submitDecodeUnit stub would invalidate a pull renderer on the next resume.
+    auto listener = k_ConnCallbacks;
+    auto video = m_VideoCallbacks;
+    auto audio = m_AudioCallbacks;
+    int err = LiStartConnection(&hostInfo, &m_StreamConfig, &listener,
+                                &video, &audio, nullptr, 0, nullptr, 0);
 #ifdef FOGHUB_REPORTS
     startupReport = nullptr;
-    m_Report.finish(err);
+    if (!resumeOnly) m_Report.finish(err);
 #endif
     if (err != 0) {
-        // We already displayed an error dialog in the stage failure
-        // listener.
+        if (resumeOnly) SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                                    "Bitrate resume failed: %d kbps, error %d", m_StreamConfig.bitrate, err);
         return false;
     }
 
-    emit connectionStarted();
+    if (!resumeOnly) emit connectionStarted();
     return true;
 }
+
+#ifdef Q_OS_WIN
+bool Session::resumeAtBitrate(FogHubMenu& menu, int bitrate, bool restoring)
+{
+    // Keep the SDL window, Qt stack, voice and balance monitor alive. No quitApp,
+    // pairing or rental calls, even if both attempts fail.
+    m_Resuming = true;
+    m_UnexpectedTermination = true;
+    delete m_InputHandler; // stop controller and touch timers before stopping Li
+    m_InputHandler = nullptr;
+    SDL_LockMutex(m_DecoderLock);
+    delete m_VideoDecoder;
+    m_VideoDecoder = nullptr;
+    SDL_UnlockMutex(m_DecoderLock);
+    SDL_FlushEvent(SDL_RENDER_DEVICE_RESET);
+    SDL_FlushEvent(SDL_CONTROLLERDEVICEADDED);
+    SDL_FlushEvent(SDL_JOYDEVICEADDED);
+    m_InputHandler = new SdlInputHandler(*m_Preferences, m_StreamConfig.width, m_StreamConfig.height);
+    m_InputHandler->setWindow(m_Window);
+
+    bool ok = false;
+    auto worker = QThread::create([this, bitrate, &ok] {
+        LiStopConnection();
+        m_ResumeFailed = false;
+        m_StreamConfig.bitrate = bitrate;
+        ok = startConnectionAsync(true);
+    });
+    worker->start();
+    // Pump native messages for the existing window without dispatching Qt or
+    // forwarding menu input into a partially initialized connection.
+    while (!worker->wait(80)) {
+        SDL_PumpEvents();
+        if (menu.visible()) menu.progress(restoring);
+    }
+    delete worker;
+    SDL_PumpEvents();
+    SDL_FlushEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL);
+    SDL_FlushEvents(SDL_FINGERDOWN, SDL_FINGERMOTION);
+    SDL_FlushEvents(SDL_CONTROLLERAXISMOTION, SDL_CONTROLLERBUTTONUP);
+    if (!ok || m_ResumeFailed) return false;
+
+    m_WaitForFrame = true;
+    SDL_Event reset{};
+    reset.type = SDL_RENDER_DEVICE_RESET;
+    return SDL_PushEvent(&reset) == 1;
+}
+#endif
 
 void Session::flushWindowEvents()
 {
@@ -2088,7 +2164,64 @@ void Session::exec()
     // Hijack this thread to be the SDL main thread. We have to do this
     // because we want to suspend all Qt processing until the stream is over.
     SDL_Event event;
+#ifdef Q_OS_WIN
+    FogHubMenu menu;
+    bool recapture = false;
+    bool swallowClickRelease = false;
+    bool swallowMenuKeyRelease = false;
+    bool restoring = false;
+    int previousRate = 0;
+    Uint32 started = 0, lastProgress = 0;
+    auto dismiss = [&] {
+        menu.close();
+        if (recapture && SDL_GetKeyboardFocus() == m_Window) m_InputHandler->setCaptureActive(true);
+        recapture = false;
+    };
+    auto reconnect = [&](int rate) {
+        bool ok = resumeAtBitrate(menu, rate, restoring);
+        started = lastProgress = SDL_GetTicks();
+        if (!ok) m_ResumeFailed = true;
+    };
+#endif
     for (;;) {
+#ifdef Q_OS_WIN
+        if (m_Resuming) {
+            Uint32 now = SDL_GetTicks();
+            if (m_ResumeFailed || (m_WaitForFrame && now - started > 8000)) {
+                if (restoring || SDL_HasEvent(SDL_QUIT)) {
+                    emit displayLaunchError(tr("Could not resume the stream. Reconnect to the PC to continue."));
+                    goto DispatchDeferredCleanup;
+                }
+                restoring = true;
+                reconnect(previousRate);
+                continue;
+            }
+            if (!m_WaitForFrame) {
+                SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "First frame after bitrate resume: %d kbps",
+                            m_StreamConfig.bitrate);
+                m_UnexpectedTermination = false;
+                m_Resuming = false;
+                if (m_ResumeFailed) {
+                    m_UnexpectedTermination = true;
+                    m_Resuming = true;
+                    continue;
+                }
+                if (restoring && menu.visible()) {
+                    menu.restored();
+                    // Don't deliver input accumulated while the status message is visible.
+                    SDL_Delay(700);
+                    SDL_PumpEvents();
+                    SDL_FlushEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL);
+                }
+                dismiss();
+                restoring = false;
+            }
+            else if (now - lastProgress >= 80 && menu.visible()) {
+                menu.progress(restoring);
+                lastProgress = now;
+            }
+        }
+#endif
 #if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(STEAM_LINK)
         // SDL 2.0.18 has a proper wait event implementation that uses platform
         // support to block on events rather than polling on Windows, macOS, X11,
@@ -2099,7 +2232,11 @@ void Session::exec()
         // NB: This behavior was introduced in SDL 2.0.16, but had a few critical
         // issues that could cause indefinite timeouts, delayed joystick detection,
         // and other problems.
-        if (!SDL_WaitEventTimeout(&event, 1000)) {
+        int waitMs = 1000;
+#ifdef Q_OS_WIN
+        if (m_Resuming) waitMs = 16;
+#endif
+        if (!SDL_WaitEventTimeout(&event, waitMs)) {
             presence.runCallbacks();
             continue;
         }
@@ -2118,6 +2255,70 @@ void Session::exec()
 #endif
             presence.runCallbacks();
             continue;
+        }
+#endif
+#ifdef Q_OS_WIN
+        if (event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT && swallowClickRelease) {
+            swallowClickRelease = false;
+            continue;
+        }
+        if (event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)
+            swallowClickRelease = false;
+        if (event.type == SDL_KEYUP && swallowMenuKeyRelease &&
+            (event.key.keysym.sym == SDLK_m || event.key.keysym.scancode == SDL_SCANCODE_M)) {
+            swallowMenuKeyRelease = false;
+            continue;
+        }
+        if (m_Resuming) {
+            if ((event.type >= SDL_KEYDOWN && event.type <= SDL_MOUSEWHEEL) ||
+                (event.type >= SDL_FINGERDOWN && event.type <= SDL_FINGERMOTION) ||
+                (event.type >= SDL_CONTROLLERAXISMOTION && event.type <= SDL_CONTROLLERBUTTONUP))
+                continue;
+        }
+        else if (fogHubHost && event.type == SDL_KEYDOWN && !event.key.repeat &&
+                 (event.key.keysym.sym == SDLK_m || event.key.keysym.scancode == SDL_SCANCODE_M) &&
+                 (event.key.keysym.mod & KMOD_ALT) &&
+                 !(event.key.keysym.mod & (KMOD_SHIFT | KMOD_CTRL | KMOD_GUI))) {
+            swallowMenuKeyRelease = true;
+            if (menu.visible()) dismiss();
+            else if (m_VideoDecoder && menu.open(m_Window, m_StreamConfig.bitrate,
+                                                  m_Preferences->unlockBitrate ? 500000 : 150000)) {
+                recapture = m_InputHandler->isCaptureActive();
+                m_InputHandler->raiseAllKeys();
+                Uint32 buttons = SDL_GetMouseState(nullptr, nullptr);
+                for (int i = SDL_BUTTON_LEFT; i <= SDL_BUTTON_X2; ++i) {
+                    if (buttons & SDL_BUTTON(i)) {
+                        SDL_MouseButtonEvent release{};
+                        release.button = Uint8(i);
+                        release.type = SDL_MOUSEBUTTONUP;
+                        m_InputHandler->handleMouseButtonEvent(&release);
+                    }
+                }
+                m_InputHandler->setCaptureActive(false);
+            }
+            continue;
+        }
+        else if (menu.visible()) {
+            if (event.type == SDL_WINDOWEVENT &&
+                (event.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                 event.window.event == SDL_WINDOWEVENT_MOVED ||
+                 event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)) {
+                dismiss();
+            }
+            else {
+                auto action = menu.handle(event);
+                if (event.type == SDL_MOUSEBUTTONDOWN &&
+                    (action == FogHubMenu::Apply || action == FogHubMenu::Cancel))
+                    swallowClickRelease = true;
+                if (action == FogHubMenu::Apply && menu.value() != m_StreamConfig.bitrate && menu.freeze()) {
+                    previousRate = m_StreamConfig.bitrate;
+                    reconnect(menu.value());
+                    continue;
+                }
+                if (!menu.visible() || action == FogHubMenu::Cancel || action == FogHubMenu::Apply)
+                    dismiss();
+                if (action != FogHubMenu::Ignore) continue;
+            }
         }
 #endif
         switch (event.type) {
@@ -2344,6 +2545,12 @@ void Session::exec()
                     SDL_UnlockMutex(m_DecoderLock);
                     SDL_LogError(SDL_LOG_CATEGORY_APPLICATION,
                                  "Failed to recreate decoder after reset");
+#ifdef Q_OS_WIN
+                    if (m_Resuming) {
+                        m_ResumeFailed = true;
+                        break;
+                    }
+#endif
                     emit displayLaunchError(tr("Unable to initialize video decoder. Please check your streaming settings and try again."));
                     goto DispatchDeferredCleanup;
                 }
@@ -2455,6 +2662,7 @@ DispatchDeferredCleanup:
     m_InputHandler = nullptr;
 
 #ifdef Q_OS_WIN
+    menu.close();
     balanceMonitor.stop();
 #endif
 

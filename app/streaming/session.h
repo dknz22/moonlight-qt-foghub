@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMap>
+#include <atomic>
 #ifdef Q_OS_WIN
 #include "backend/foghubbalancealert.h"
 #endif
@@ -126,6 +127,10 @@ public:
 
 #ifdef Q_OS_WIN
     FogHubBalanceMonitor balanceMonitor;
+    bool fogHubHost = false;
+    void frameRendered() {
+        if (m_WaitForFrame.load(std::memory_order_relaxed)) m_WaitForFrame = false;
+    }
 #endif
 
     Overlay::OverlayManager& getOverlayManager()
@@ -161,7 +166,13 @@ private:
 #endif
     void exec();
 
-    bool startConnectionAsync();
+    bool startConnectionAsync(bool resumeOnly = false);
+#ifdef Q_OS_WIN
+    std::atomic_bool m_WaitForFrame{false};
+    std::atomic_bool m_Resuming{false};
+    std::atomic_bool m_ResumeFailed{false};
+    bool resumeAtBitrate(class FogHubMenu& menu, int bitrate, bool restoring);
+#endif
 
     bool validateLaunch(SDL_Window* testWindow);
 

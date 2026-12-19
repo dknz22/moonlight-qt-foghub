@@ -23,6 +23,7 @@
         <file>gui/FogHubFilterNumber.qml</file>
         <file>gui/FogHubGame.qml</file>
         <file>gui/FogHubGames.qml</file>
+        <file>gui/FogHubGameBookmark.qml</file>
         <file>gui/FogHubGrid.qml</file>
         <file>gui/FogHubHistory.qml</file>
         <file>gui/FogHubHistoryChoice.qml</file>

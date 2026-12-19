@@ -58,6 +58,44 @@ private slots:
         }
     }
 
+    void gameBookmarks() {
+        Network network;
+        FogHubAccount account(nullptr, &network);
+        QSignalSpy saved(&account, &FogHubAccount::gameFavoriteChanged);
+        QSignalSpy failed(&account, &FogHubAccount::gameFavoriteFailed);
+        account.setGameFavorite(31, true);
+        QVERIFY(!network.latest);
+        account.login("player", "synthetic");
+        network.latest->finish(200, success());
+        account.setGameFavorite(31, true);
+        auto* first = network.latest;
+        QCOMPARE(network.method, QNetworkAccessManager::PostOperation);
+        QCOMPARE(first->url().path(), QString("/gamer/game/favorite"));
+        QCOMPARE(first->request().rawHeader("Authorization"), QByteArray("Bearer synthetic-bearer"));
+        QCOMPARE(network.sent, QJsonObject({{"id", 31}}));
+        account.setGameFavorite(31, false);
+        QCOMPARE(network.latest, first);
+        QVERIFY(account.pendingGameFavorites().contains(31));
+        first->finish(200, {{"result","success"}, {"is_favorite",true}});
+        QCOMPARE(saved.count(), 1);
+        QVERIFY(account.pendingGameFavorites().isEmpty());
+        account.setGameFavorite(31, false);
+        QCOMPARE(network.sent, QJsonObject({{"id",31}, {"remove",true}}));
+        network.latest->finish(200, {{"result","success"}, {"is_favorite",true}});
+        QCOMPARE(failed.count(), 1);
+        account.setGameFavorite(31, false);
+        network.latest->finish(200, {{"result","success"}, {"is_favorite",false}});
+        QCOMPARE(saved.count(), 2);
+        account.setGameFavorite(32, true);
+        auto* late = network.latest;
+        account.setGameFavorite(33, true);
+        network.latest->finish(401);
+        QCOMPARE(account.state(), QString("signedOut"));
+        QVERIFY(account.pendingGameFavorites().isEmpty());
+        late->finish(200, {{"result","success"}, {"is_favorite",true}});
+        QCOMPARE(saved.count(), 2);
+    }
+
     void signInRefreshAndLogout() {
         Network network;
         FogHubAccount account(nullptr, &network);

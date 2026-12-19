@@ -22,6 +22,11 @@ void AppModel::initialize(ComputerManager* computerManager, int computerIndex, b
     m_ShowHiddenGames = showHiddenGames;
     m_FogHubHost = fogHubRental || FogHubRentalPairing::isSavedCloudHost(m_Computer->uuid, m_Computer->serverCert);
 
+    if (fogHubRental) {
+        beginInsertRows({}, 0, 0);
+        m_FirstAppRow = 1;
+        endInsertRows();
+    }
     updateAppList(m_Computer->appList);
 }
 
@@ -45,10 +50,14 @@ QString AppModel::getRunningAppName()
 
 Session* AppModel::createSessionForApp(int appIndex)
 {
+    appIndex -= m_FirstAppRow;
     Q_ASSERT(appIndex >= 0 && appIndex < m_VisibleApps.count());
     NvApp app = m_VisibleApps.at(appIndex);
 
     auto session = new Session(m_Computer, app);
+#ifdef Q_OS_WIN
+    session->fogHubHost = m_FogHubHost;
+#endif
 #ifdef FOGHUB_REPORTS
     if (m_FogHubHost) session->enableFogHubReports();
 #endif
@@ -59,7 +68,7 @@ int AppModel::getDirectLaunchAppIndex()
 {
     for (int i = 0; i < m_VisibleApps.count(); i++) {
         if (m_VisibleApps[i].directLaunch) {
-            return i;
+            return i + m_FirstAppRow;
         }
     }
 
@@ -73,7 +82,7 @@ int AppModel::rowCount(const QModelIndex &parent) const
     if (parent.isValid())
         return 0;
 
-    return m_VisibleApps.count();
+    return m_VisibleApps.count() + m_FirstAppRow;
 }
 
 QVariant AppModel::data(const QModelIndex &index, int role) const
@@ -81,8 +90,10 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
     if (!index.isValid())
         return QVariant();
 
-    Q_ASSERT(index.row() >= 0 && index.row() < m_VisibleApps.count());
-    NvApp app = m_VisibleApps.at(index.row());
+    const int row = index.row() - m_FirstAppRow;
+    if (row < 0 || row >= m_VisibleApps.size())
+        return {};
+    NvApp app = m_VisibleApps.at(row);
 
     switch (role)
     {
@@ -176,7 +187,7 @@ void AppModel::updateAppList(QVector<NvApp> newList)
                 // If the data changed, update it in our list
                 if (existingApp != newApp) {
                     m_VisibleApps.replace(i, newApp);
-                    emit dataChanged(createIndex(i, 0), createIndex(i, 0));
+                    emit dataChanged(createIndex(i + m_FirstAppRow, 0), createIndex(i + m_FirstAppRow, 0));
                 }
 
                 found = true;
@@ -185,7 +196,7 @@ void AppModel::updateAppList(QVector<NvApp> newList)
         }
 
         if (!found) {
-            beginRemoveRows(QModelIndex(), i, i);
+            beginRemoveRows(QModelIndex(), i + m_FirstAppRow, i + m_FirstAppRow);
             m_VisibleApps.removeAt(i);
             endRemoveRows();
             i--;
@@ -211,7 +222,7 @@ void AppModel::updateAppList(QVector<NvApp> newList)
         }
 
         if (!found) {
-            beginInsertRows(QModelIndex(), insertionIndex, insertionIndex);
+            beginInsertRows(QModelIndex(), insertionIndex + m_FirstAppRow, insertionIndex + m_FirstAppRow);
             m_VisibleApps.insert(insertionIndex, newApp);
             endInsertRows();
         }
@@ -222,6 +233,7 @@ void AppModel::updateAppList(QVector<NvApp> newList)
 
 void AppModel::setAppHidden(int appIndex, bool hidden)
 {
+    appIndex -= m_FirstAppRow;
     Q_ASSERT(appIndex >= 0 && appIndex < m_VisibleApps.count());
     int appId = m_VisibleApps.at(appIndex).id;
 
@@ -241,6 +253,7 @@ void AppModel::setAppHidden(int appIndex, bool hidden)
 
 void AppModel::setAppDirectLaunch(int appIndex, bool directLaunch)
 {
+    appIndex -= m_FirstAppRow;
     Q_ASSERT(appIndex >= 0 && appIndex < m_VisibleApps.count());
     int appId = m_VisibleApps.at(appIndex).id;
 
@@ -292,8 +305,8 @@ void AppModel::handleComputerStateChanged(NvComputer* computer)
         // First, invalidate the running state of newly running game
         for (int i = 0; i < m_VisibleApps.count(); i++) {
             if (m_VisibleApps[i].id == computer->currentGameId) {
-                emit dataChanged(createIndex(i, 0),
-                                 createIndex(i, 0),
+                emit dataChanged(createIndex(i + m_FirstAppRow, 0),
+                                 createIndex(i + m_FirstAppRow, 0),
                                  QVector<int>() << RunningRole);
                 break;
             }
@@ -303,8 +316,8 @@ void AppModel::handleComputerStateChanged(NvComputer* computer)
         if (m_CurrentGameId != 0) {
             for (int i = 0; i < m_VisibleApps.count(); i++) {
                 if (m_VisibleApps[i].id == m_CurrentGameId) {
-                    emit dataChanged(createIndex(i, 0),
-                                     createIndex(i, 0),
+                    emit dataChanged(createIndex(i + m_FirstAppRow, 0),
+                                     createIndex(i + m_FirstAppRow, 0),
                                      QVector<int>() << RunningRole);
                     break;
                 }
@@ -325,8 +338,8 @@ void AppModel::handleBoxArtLoaded(NvComputer* computer, NvApp app, QUrl /* image
     // Make sure we're not delivering a callback to an app that's already been removed
     if (index >= 0) {
         // Let our view know the box art data has changed for this app
-        emit dataChanged(createIndex(index, 0),
-                         createIndex(index, 0),
+        emit dataChanged(createIndex(index + m_FirstAppRow, 0),
+                         createIndex(index + m_FirstAppRow, 0),
                          QVector<int>() << BoxArtRole);
     }
     else {

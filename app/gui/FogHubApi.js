@@ -37,7 +37,7 @@ function game(row) {
     return { id: id, name: stringValue(row.name) || stringValue(row.name_original) || qsTr("Game #%1").arg(id),
              image: banner || capsule, fallbackImage: banner && banner !== capsule ? capsule : "",
              tags: names, genre: names.join(", "), count: integer(row.fh_count),
-             description: stringValue(row.description) }
+             description: stringValue(row.description), favorite: row.is_favorite === true }
 }
 
 function pcRating(value) {
@@ -154,7 +154,7 @@ function requestPath(kind, options, page) {
     var nameFilter = query ? "&name=" + encodeURIComponent(query) : ""
     if (kind === "games") {
         var mode = options.mode === undefined ? 0 : integer(options.mode)
-        if (mode === null || mode > 11)
+        if (mode === null || mode > 12)
             return ""
         if (mode === 0 && query) {
             if (shortGameQuery(mode, query))

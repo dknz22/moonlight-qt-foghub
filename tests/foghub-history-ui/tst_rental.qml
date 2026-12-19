@@ -23,6 +23,9 @@ Item {
             property int computerIndex: -1
             property bool showGames: false
             property bool fogHubRental: false
+            property var rentalAccount
+            property int rentalPcId
+            property var rentalSessionId
             property var rentalVoice
         }
     }
@@ -640,6 +643,9 @@ Item {
             compare(browser.currentItem.objectName, "Verified PC")
             compare(browser.currentItem.showGames, true)
             compare(browser.currentItem.fogHubRental, true)
+            compare(browser.currentItem.rentalAccount, route.page.account)
+            compare(browser.currentItem.rentalPcId, route.page.pcId)
+            compare(browser.currentItem.rentalSessionId, 875)
             compare(quote.confirmations, 0)
             compare(pairing.requests, 0, "continuing never creates a new pairing or rental")
             back()

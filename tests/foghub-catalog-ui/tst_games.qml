@@ -2,6 +2,7 @@ import QtQuick 2.9
 import QtQuick.Controls 2.5
 import QtQuick.Window 2.2
 import QtTest 1.2
+import "../../app/gui" as Gui
 import FogHubAccount 1.0 as Backend
 import "../../app/gui/FogHubApi.js" as Api
 
@@ -20,6 +21,8 @@ Item {
             return browser.push(Qt.resolvedUrl("../../app/gui/" + path.split("/").pop()), options || {})
         }
     }
+    Component { id: home; Item {} }
+    Component { id: tools; Gui.FogHubHomeTools { height: 60; width: harness.width } }
     TestCase {
         id: test
         name: "GameCatalog"
@@ -36,7 +39,7 @@ Item {
             originalRequest = Api.request
             Api.request = function(kind, params, done) {
                 if (kind === "game") {
-                    done(null, {id: params.id, name: "Detail", image: "", description: "Test", genre: "", count: 0})
+                    done(null, {id: params.id, name: "Detail", image: "", description: "Test", favorite: page && page.mode === 12, genre: "", count: 0})
                     return {abort: function() {}}
                 }
                 if (kind === "pcCatalog") {
@@ -52,6 +55,7 @@ Item {
         function cleanup() {
             browser.clear(StackView.Immediate)
             wait(0)
+            Backend.FogHubAccount.pendingGameFavorites = []
             Api.request = originalRequest
             Backend.FogHubAccount.state = "signedIn"
         }
@@ -79,6 +83,93 @@ Item {
         function last() { return requests[requests.length - 1] }
         function widths() { return [{tag:"wide", w:900}, {tag:"narrow", w:360}] }
 
+        function test_bookmarks_data() { return widths() }
+        function test_bookmarks(scenario) {
+            open(scenario.w)
+            var account = Backend.FogHubAccount
+            respond(last(), rows(1, 4), false)
+            grid.enter()
+            tryVerify(function() { return !!grid.currentItem })
+            var mark = grid.currentItem.bookmark
+            mouseClick(mark)
+            compare(browser.depth, 1)
+            compare(account.pendingGameFavorites.length, 1)
+            verify(account.gameDesired && !mark.saved)
+            mouseClick(mark)
+            compare(account.pendingGameFavorites.length, 1)
+            account.finishGame(true)
+            verify(mark.saved)
+            grid.enter()
+            keyClick(Qt.Key_F)
+            verify(!account.gameDesired)
+            account.finishGame(false)
+            verify(mark.saved)
+            compare(catalogModel.favoriteError, 1)
+            mouseClick(findChild(page, "gameMode12"))
+            compare(last().params.mode, 12)
+            search.text = "Ga"
+            tryVerify(function() { return last().params.query === "Ga" })
+            respond(last(), rows(1, 2), false)
+            grid.enter()
+            tryVerify(function() { return grid.currentItem && grid.currentItem.bookmark.saved })
+            keyClick(Qt.Key_Menu)
+            compare(account.pendingGameFavorites[0], 1)
+            account.finishGame(true)
+            tryCompare(grid, "count", 1)
+            compare(page.idAt(0), 2)
+            grid.choose(0)
+            tryCompare(browser, "busy", false)
+            var detail = findChild(browser.currentItem, "gameBookmark2")
+            verify(!!detail)
+            detail.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            account.finishGame(true)
+            verify(!detail.saved)
+            compare(grid.count, 0)
+            keyClick(Qt.Key_Escape)
+            tryCompare(browser, "busy", false)
+            compare(search.text, "Ga")
+            compare(page.mode, 12)
+            var calls = requests.length
+            account.state = "signedOut"
+            compare(grid.count, 0)
+            compare(requests.length, calls)
+            verify(page.needsLogin)
+        }
+
+        function test_keepThroughHome_data() { return widths() }
+        function test_keepThroughHome(scenario) {
+            harness.Window.window.width = harness.width = scenario.w
+            browser.push(home, {}, StackView.Immediate)
+            var bar = createTemporaryObject(tools, harness)
+            bar.navigate(browser, 0)
+            tryCompare(browser, "busy", false)
+            var games = browser.currentItem.currentPage
+            games.selectMode(1)
+            var field = findChild(games, "gameSearch")
+            field.text = "sim"
+            tryVerify(function() {return last().params.query === "sim"})
+            respond(last(), rows(1, 48), false)
+            var list = findChild(games, "gameGrid")
+            tryCompare(list, "count", 48)
+            list.enter()
+            list.currentIndex = 33
+            list.positionViewAtIndex(32, GridView.Beginning)
+            wait(40)
+            var saved = list.capturePosition(games.idAt)
+            verify(list.contentY > 0)
+            var calls = requests.length
+            bar.navigate(browser, -1)
+            tryCompare(browser, "busy", false)
+            compare(browser.depth, 1)
+            bar.navigate(browser, 0)
+            tryCompare(browser, "busy", false)
+            compare(browser.currentItem.currentPage, games)
+            compare(field.text, "sim")
+            compare(games.mode, 1)
+            compare(list.capturePosition(games.idAt), saved)
+            compare(requests.length, calls)
+        }
         function test_banner_data() { return widths() }
         function test_banner(scenario) {
             open(scenario.w)

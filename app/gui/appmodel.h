@@ -70,5 +70,7 @@ private:
     QVector<NvApp> m_VisibleApps, m_AllApps;
     int m_CurrentGameId;
     bool m_ShowHiddenGames;
+    // Row zero is a local action only when entered through an active rental.
+    int m_FirstAppRow = 0;
     bool m_FogHubHost = false;
 };

@@ -2,7 +2,8 @@ QT += core quick network quickcontrols2 svg
 win32: QT += widgets
 win32 {
     SOURCES += backend/foghubbalancealert.cpp backend/foghubbalancemonitor.cpp
-    HEADERS += backend/foghubbalancealert.h
+    SOURCES += streaming/foghubmenu.cpp
+    HEADERS += backend/foghubbalancealert.h streaming/foghubmenu.h
 }
 CONFIG += c++17
 
